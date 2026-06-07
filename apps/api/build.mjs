@@ -4,7 +4,7 @@ import {execSync} from "child_process"
 await build({
     entryPoints: ['src/lambda.ts'],
     bundle: true,
-    outfile: 'dist/lambda.js',
+    outfile: 'dist/lambda.mjs',
     platform: 'node',
     target: 'node22',
     format: 'esm',
@@ -14,6 +14,6 @@ await build({
 
 console.log('✅ Bundle generado')
 
-execSync('powershell Compress-Archive -Path dist/lambda.js -DestinationPath dist/lambda.zip -Force')
+execSync('powershell Compress-Archive -Path dist/lambda.mjs -DestinationPath dist/lambda.zip -Force')
   
 console.log('✅ ZIP generado en dist/lambda.zip')
