@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@better-auth/expo": "1.6.11",
     "@expo/ui": "~58.0.28",
+    "better-auth": "1.6.11",
     "expo": "~58.0.24",
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.16",

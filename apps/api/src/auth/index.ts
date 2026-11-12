@@ -1,9 +1,12 @@
+import {expo} from "@better-auth/expo"
 import {betterAuth} from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import {db} from '@oikura/db'
 import * as schema from '@oikura/db'
 
 export const auth = betterAuth({
+    plugins: [expo()],
+    trustedOrigins: ["oikura://"],
     database: drizzleAdapter(db, {
         provider: 'pg',
         schema: {
