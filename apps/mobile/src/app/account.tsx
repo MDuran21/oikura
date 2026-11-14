@@ -19,7 +19,7 @@ export default function Account() {
 
   const registrar = async () => {
     const { error } = await authClient.signUp.email({ email, password, name: email.split('@')[0] });
-    setMsg(error ? `Error: ${error.message}` : 'Registrado');
+    setMsg(error ? `Error: ${JSON.stringify(error)}` : 'Registrado');
   };
 
   const entrar = async () => {
@@ -34,6 +34,7 @@ export default function Account() {
 
   return (
     <ThemedView style={{ flex: 1, padding: 24, gap: 12, justifyContent: 'center' }}>
+      <ThemedText>{process.env.EXPO_PUBLIC_API_URL ?? 'SIN URL'}</ThemedText>
       <ThemedText>Sesión: {session ? session.user.email : 'ninguna'}</ThemedText>
       <TextInput style={input} placeholder="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
       <TextInput style={input} placeholder="Contraseña (mín. 8)" secureTextEntry value={password} onChangeText={setPassword} />
