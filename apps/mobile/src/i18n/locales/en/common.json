@@ -1,0 +1,5 @@
+{
+    "appName": "Oikura",
+    "loading": "Loading...",
+    "error": "Error: {{error}}"
+  }

@@ -1,3 +1,4 @@
+import '@/i18n';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
@@ -12,7 +13,7 @@ export default function TabLayout() {
   useEffect(() => {
     SplashScreen.hideAsync();
   }, []);
-  
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AppTabs />
