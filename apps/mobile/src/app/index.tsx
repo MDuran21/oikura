@@ -1,12 +1,11 @@
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { useTranslation } from 'react-i18next';
+import { View, Text } from 'react-native';
 
 export default function Home() {
-  const { t } = useTranslation();
+  const { t } = useTranslation('common');
   return (
-    <ThemedView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ThemedText type="title">{t('common.appName')}</ThemedText>
-    </ThemedView>
+    <View className="flex-1 items-center justify-center bg-blue-500">
+      <Text className="text-3xl font-bold text-white">{t('appName')}</Text>
+    </View>
   );
 }
