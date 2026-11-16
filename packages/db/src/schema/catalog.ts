@@ -1,0 +1,94 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+import { household, location } from './household';
+
+export const productCategory = pgEnum('product_category', ['food', 'non_food']);
+export const productStatus = pgEnum('product_status', ['draft', 'confirmed']);
+export const productOrigin = pgEnum('product_origin', ['manual', 'list', 'ticket']);
+export const stockLevel = pgEnum('stock_level', ['ok', 'low', 'out']);
+
+export const store = pgTable(
+  'store',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => household.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('store_household_name_uq').on(t.householdId, t.name)],
+);
+
+export const product = pgTable(
+  'product',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => household.id, { onDelete: 'cascade' }),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => store.id, { onDelete: 'no action' }),
+    defaultLocationId: uuid('default_location_id').references(() => location.id, {
+      onDelete: 'no action',
+    }),
+    name: text('name').notNull(),
+    category: productCategory('category').default('food').notNull(),
+    status: productStatus('status').default('draft').notNull(),
+    origin: productOrigin('origin').default('manual').notNull(),
+    level: stockLevel('level'),
+    onList: boolean('on_list').default(false).notNull(),
+    listQuantity: integer('list_quantity').default(1).notNull(),
+    inCart: boolean('in_cart').default(false).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    uniqueIndex('product_store_name_uq').on(t.storeId, t.name),
+    index('product_store_on_list_idx').on(t.storeId, t.onList),
+    check(
+      'product_confirmed_food_has_location',
+      sql`${t.status} <> 'confirmed' or ${t.category} = 'non_food' or ${t.defaultLocationId} is not null`,
+    ),
+    check(
+      'product_level_only_for_non_food',
+      sql`(${t.category} = 'non_food') = (${t.level} is not null)`,
+    ),
+  ],
+);
+
+export const productAlias = pgTable(
+  'product_alias',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => product.id, { onDelete: 'cascade' }),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => store.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    normalizedName: text('normalized_name').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('product_alias_store_name_uq').on(t.storeId, t.normalizedName),
+    index('product_alias_product_idx').on(t.productId),
+  ],
+);
