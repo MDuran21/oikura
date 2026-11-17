@@ -3,5 +3,6 @@
   "createSubtitle": "Aquí guardarás tu inventario y tu lista de la compra.",
   "nameLabel": "Nombre del hogar",
   "namePlaceholder": "Mi casa",
-  "create": "Crear hogar"
+  "create": "Crear hogar",
+  "createError": "No se ha podido crear el hogar. Inténtalo de nuevo."
 }

@@ -3,5 +3,6 @@
   "createSubtitle": "This is where you'll keep your inventory and shopping list.",
   "nameLabel": "Household name",
   "namePlaceholder": "My home",
-  "create": "Create household"
+  "create": "Create household",
+  "createError": "Couldn't create the household. Please try again."
 }

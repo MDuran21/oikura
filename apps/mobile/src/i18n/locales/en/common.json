@@ -1,5 +1,7 @@
 {
     "appName": "Oikura",
     "loading": "Loading...",
-    "error": "Error: {{error}}"
+    "error": "Error: {{error}}",
+    "retry": "Retry",
+    "loadError": "Couldn't load your information. Check your connection."
   }

@@ -1,0 +1,37 @@
+import { TRPCError } from '@trpc/server'
+import { z } from 'zod'
+import { household, householdMember } from '@oikura/db'
+import { protectedProcedure, router } from '../init'
+import { findMembership } from '../membership'
+
+export const householdRouter = router({
+  getCurrent: protectedProcedure.query(({ ctx }) =>
+    findMembership(ctx.db, ctx.session.user.id),
+  ),
+
+  create: protectedProcedure
+    .input(z.object({ name: z.string().trim().min(1).max(60) }))
+    .mutation(({ ctx, input }) => {
+      const userId = ctx.session.user.id
+
+      return ctx.db.transaction(async (tx) => {
+        if (await findMembership(tx, userId)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'ALREADY_IN_HOUSEHOLD' })
+        }
+
+        const [created] = await tx
+          .insert(household)
+          .values({ name: input.name })
+          .returning({ id: household.id, name: household.name })
+        if (!created) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })
+        }
+
+        await tx
+          .insert(householdMember)
+          .values({ householdId: created.id, userId, role: 'owner' })
+
+        return { ...created, role: 'owner' as const }
+      })
+    }),
+})

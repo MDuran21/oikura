@@ -1,4 +1,6 @@
 {
     "appName": "Oikura",
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "retry": "Reintentar",
+    "loadError": "No se ha podido cargar tu información. Comprueba tu conexión."
   }

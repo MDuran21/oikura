@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    "./trpc": "./src/trpc/router.ts"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "node build.mjs",
@@ -16,7 +19,7 @@
     "@hono/trpc-server": "^0.4.2",
     "@oikura/db": "workspace:*",
     "@supabase/supabase-js": "^2.107.0",
-    "@trpc/server": "^11.17.0",
+    "@trpc/server": "^11.28.3",
     "better-auth": "1.6.11",
     "dotenv": "^17.4.2",
     "hono": "^4.12.23",
