@@ -1,0 +1,16 @@
+{
+  "title": "Compra",
+  "pending": "Pendientes: {{n}}",
+  "newStore": "Nueva cesta",
+  "emptyTitle": "Aún no tienes ninguna cesta",
+  "emptyText": "Crea una cesta por cada supermercado donde compras.",
+  "howItWorks": "¿Cómo funcionan las cestas?",
+  "howItWorksText": "Una cesta es un supermercado (Mercadona, Eroski...). Cada producto de tu casa pertenece a una cesta, y de ahí sale la lista de la compra de ese súper. Cuando estés en la tienda, abres su cesta y vas marcando lo que metes en el carro.",
+  "createTitle": "Crea tu primera cesta",
+  "createIntro": "Antes de añadir productos o subir un ticket necesitamos saber dónde compras.",
+  "nameLabel": "Supermercado",
+  "namePlaceholder": "Ej. Mercadona",
+  "create": "Crear cesta",
+  "storeExists": "Ya tienes una cesta con ese nombre.",
+  "createError": "No se ha podido crear la cesta. Inténtalo de nuevo."
+}

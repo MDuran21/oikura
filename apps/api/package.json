@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "seed": "tsx src/dev/seed.ts",
     "build": "node build.mjs",
     "lint": "eslint src/",
     "check-types": "tsc --noEmit"

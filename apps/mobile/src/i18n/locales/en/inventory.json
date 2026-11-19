@@ -1,0 +1,13 @@
+{
+  "title": "Inventory",
+  "opened": "opened",
+  "expiry": {
+    "expiredAgo": "Expired {{days}} days ago",
+    "expiredYesterday": "Expired yesterday",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays": "In {{days}} days",
+    "frozen": "Frozen",
+    "frozenSince": "for {{days}} days"
+  }
+}

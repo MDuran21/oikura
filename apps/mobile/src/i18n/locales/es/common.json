@@ -1,6 +1,20 @@
 {
-    "appName": "Oikura",
-    "loading": "Cargando...",
-    "retry": "Reintentar",
-    "loadError": "No se ha podido cargar tu información. Comprueba tu conexión."
+  "appName": "Oikura",
+  "loading": "Cargando...",
+  "retry": "Reintentar",
+  "loadError": "No se ha podido cargar tu información. Comprueba tu conexión.",
+  "nav": {
+    "tabs": {
+      "home": "Inicio",
+      "inventory": "Inventario",
+      "shopping": "Compra",
+      "settings": "Ajustes"
+    },
+    "screens": {
+      "voice": "Voz",
+      "ticket": "Ticket",
+      "notifications": "Avisos",
+      "createStore": "Nueva cesta"
+    }
   }
+}

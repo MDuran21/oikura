@@ -1,7 +1,20 @@
 {
-    "appName": "Oikura",
-    "loading": "Loading...",
-    "error": "Error: {{error}}",
-    "retry": "Retry",
-    "loadError": "Couldn't load your information. Check your connection."
+  "appName": "Oikura",
+  "loading": "Loading...",
+  "retry": "Retry",
+  "loadError": "Couldn't load your information. Check your connection.",
+  "nav": {
+    "tabs": {
+      "home": "Home",
+      "inventory": "Inventory",
+      "shopping": "Shopping",
+      "settings": "Settings"
+    },
+    "screens": {
+      "voice": "Voice",
+      "ticket": "Receipt",
+      "notifications": "Alerts",
+      "createStore": "New basket"
+    }
   }
+}

@@ -1,0 +1,16 @@
+{
+  "title": "Shopping",
+  "pending": "Pending: {{n}}",
+  "newStore": "New basket",
+  "emptyTitle": "You don't have any baskets yet",
+  "emptyText": "Create one basket for each supermarket where you shop.",
+  "howItWorks": "How do baskets work?",
+  "howItWorksText": "A basket is a supermarket (Mercadona, Eroski...). Every product in your home belongs to a basket, and that's where that store's shopping list comes from. When you're in the shop, open its basket and tick off what you put in the cart.",
+  "createTitle": "Create your first basket",
+  "createIntro": "Before adding products or uploading a receipt we need to know where you shop.",
+  "nameLabel": "Supermarket",
+  "namePlaceholder": "E.g. Mercadona",
+  "create": "Create basket",
+  "storeExists": "You already have a basket with that name.",
+  "createError": "Couldn't create the basket. Please try again."
+}

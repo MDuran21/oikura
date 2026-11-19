@@ -1,0 +1,17 @@
+{
+  "title": "Home",
+  "notifications": "Alerts",
+  "speak": "Speak",
+  "ticket": "Upload receipt",
+  "expired": "Already expired",
+  "soon": "Expiring soon",
+  "seeAll": "See all",
+  "nothingSoon": "Nothing expires in the next few days.",
+  "shopping": "To buy",
+  "pending": "Pending: {{n}}",
+  "toComplete": "To complete",
+  "drafts": "Drafts to confirm: {{n}}",
+  "noExpiry": "No expiry date: {{n}}",
+  "noStores": "Create one basket for each supermarket where you shop.",
+  "createFirstStore": "Create my first basket"
+}

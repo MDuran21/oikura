@@ -1,8 +1,16 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { household, householdMember } from '@oikura/db'
+import { household, householdMember, location } from '@oikura/db'
 import { protectedProcedure, router } from '../init'
 import { findMembership } from '../membership'
+
+// Ubicaciones que se crean con el hogar. El usuario puede renombrarlas;
+// el congelador no se podrá borrar (se hará cumplir al escribir location.delete).
+const DEFAULT_LOCATIONS = [
+  { name: 'Nevera', kind: 'fridge' },
+  { name: 'Congelador', kind: 'freezer' },
+  { name: 'Despensa', kind: 'pantry' },
+] as const
 
 export const householdRouter = router({
   getCurrent: protectedProcedure.query(({ ctx }) =>
@@ -30,6 +38,10 @@ export const householdRouter = router({
         await tx
           .insert(householdMember)
           .values({ householdId: created.id, userId, role: 'owner' })
+
+        await tx
+          .insert(location)
+          .values(DEFAULT_LOCATIONS.map((l) => ({ householdId: created.id, ...l })))
 
         return { ...created, role: 'owner' as const }
       })

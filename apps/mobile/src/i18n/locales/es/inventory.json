@@ -1,0 +1,13 @@
+{
+  "title": "Inventario",
+  "opened": "abierto",
+  "expiry": {
+    "expiredAgo": "Caducó hace {{days}} días",
+    "expiredYesterday": "Caducó ayer",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "inDays": "En {{days}} días",
+    "frozen": "Congelado",
+    "frozenSince": "desde hace {{days}} días"
+  }
+}

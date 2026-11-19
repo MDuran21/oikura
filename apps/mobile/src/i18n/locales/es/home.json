@@ -1,0 +1,17 @@
+{
+  "title": "Inicio",
+  "notifications": "Avisos",
+  "speak": "Hablar",
+  "ticket": "Subir ticket",
+  "expired": "Ya caducados",
+  "soon": "Caduca pronto",
+  "seeAll": "Ver todos",
+  "nothingSoon": "No caduca nada en los próximos días.",
+  "shopping": "Para comprar",
+  "pending": "Pendientes: {{n}}",
+  "toComplete": "Por completar",
+  "drafts": "Borradores por confirmar: {{n}}",
+  "noExpiry": "Sin fecha de caducidad: {{n}}",
+  "noStores": "Crea una cesta por cada supermercado donde compras.",
+  "createFirstStore": "Crear mi primera cesta"
+}
