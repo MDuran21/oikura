@@ -4,6 +4,7 @@ import { householdRouter } from './routers/household'
 import { locationRouter } from './routers/location'
 import { productRouter } from './routers/product'
 import { storeRouter } from './routers/store'
+import { ticketRouter } from './routers/ticket'
 
 export const appRouter = router({
   health: healthRouter,
@@ -11,6 +12,7 @@ export const appRouter = router({
   location: locationRouter,
   product: productRouter,
   store: storeRouter,
+  ticket: ticketRouter,
 })
 
 export type AppRouter = typeof appRouter

@@ -1,0 +1,19 @@
+{
+  "storeLabel": "¿De qué supermercado es el ticket?",
+  "camera": "Hacer foto",
+  "gallery": "Elegir de la galería",
+  "tip": "Haz la foto con buena luz y con el ticket entero y recto.",
+  "reading": "Leyendo el ticket…",
+  "found": "Hemos encontrado {{n}} productos",
+  "none": "No hemos encontrado productos en esta imagen. Prueba con otra foto.",
+  "matched": "Reconocido",
+  "suggested": "Revisar",
+  "new": "Nuevo",
+  "maybe": "¿Es alguno de estos?",
+  "willCreate": "Se creará como producto nuevo",
+  "again": "Probar con otra foto",
+  "cameraDenied": "Necesitamos permiso para usar la cámara.",
+  "readError": "No hemos podido leer el ticket. Prueba con otra foto.",
+  "notConfigured": "La lectura de tickets no está configurada en el servidor.",
+  "genericError": "Algo ha fallado. Inténtalo de nuevo."
+}

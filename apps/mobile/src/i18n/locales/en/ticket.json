@@ -1,0 +1,19 @@
+{
+  "storeLabel": "Which supermarket is the receipt from?",
+  "camera": "Take a photo",
+  "gallery": "Choose from gallery",
+  "tip": "Take the photo in good light, with the whole receipt in frame and straight.",
+  "reading": "Reading the receipt…",
+  "found": "We found {{n}} products",
+  "none": "We found no products in this image. Try another photo.",
+  "matched": "Recognized",
+  "suggested": "Check",
+  "new": "New",
+  "maybe": "Is it one of these?",
+  "willCreate": "Will be created as a new product",
+  "again": "Try another photo",
+  "cameraDenied": "We need permission to use the camera.",
+  "readError": "We couldn't read the receipt. Try another photo.",
+  "notConfigured": "Receipt reading is not configured on the server.",
+  "genericError": "Something went wrong. Try again."
+}

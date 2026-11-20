@@ -1,16 +1,40 @@
-import { Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
 
 type Props = TextInputProps & { label: string };
 
-export function TextField({ label, ...props }: Props) {
+export function TextField({ label, secureTextEntry, ...props }: Props) {
+  const { t } = useTranslation();
+  const scheme = useColorScheme();
+  const [hidden, setHidden] = useState(true);
+
+  // Los campos de contraseña llevan el ojo para mostrar u ocultar lo escrito.
+  const isPassword = secureTextEntry === true;
+  const Icon = hidden ? Eye : EyeOff;
+
   return (
     <View className="gap-1">
       <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{label}</Text>
-      <TextInput
-        placeholderTextColor="#9ca3af"
-        className="rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        {...props}
-      />
+      <View className="justify-center">
+        <TextInput
+          placeholderTextColor="#9ca3af"
+          className={`rounded-lg border border-neutral-300 bg-white py-3 pl-3 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white ${isPassword ? 'pr-12' : 'pr-3'}`}
+          secureTextEntry={isPassword && hidden}
+          {...props}
+        />
+        {isPassword ? (
+          <Pressable
+            onPress={() => setHidden((h) => !h)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? t('showPassword') : t('hidePassword')}
+            className="absolute bottom-0 right-3 top-0 justify-center">
+            <Icon size={20} color={scheme === 'dark' ? '#a3a3a3' : '#737373'} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
