@@ -7,7 +7,7 @@
     "tabs": {
       "home": "Home",
       "inventory": "Inventory",
-      "shopping": "Shopping",
+      "shopping": "Shopping lists",
       "settings": "Settings",
       "stores": "Baskets"
     },
@@ -20,5 +20,6 @@
     }
   },
   "showPassword": "Show password",
-  "hidePassword": "Hide password"
+  "hidePassword": "Hide password",
+  "back": "Back"
 }

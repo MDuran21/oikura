@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { useShowHelp } from '@/lib/help-preference';
+
 type Props = { label: string; text: string; defaultOpen?: boolean };
 
 // Un "?" que despliega una explicación corta (en móvil no hay hover).
 export function InfoHint({ label, text, defaultOpen = false }: Props) {
   const [open, setOpen] = useState(defaultOpen);
+  const showHelp = useShowHelp();
+
+  if (!showHelp) return null;
 
   return (
     <View className="gap-2">

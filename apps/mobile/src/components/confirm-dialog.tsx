@@ -1,4 +1,4 @@
-import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 type Props = {
   visible: boolean;
@@ -9,9 +9,11 @@ type Props = {
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  // danger: botón rojo (eliminar, cerrar sesión). default: botón blanco, para confirmar cosas importantes.
+  tone?: 'danger' | 'default';
 };
 
-// Diálogo de confirmación para acciones destructivas: el botón es siempre rojo
+// Diálogo de confirmación. Por defecto es el de acciones duras, con el botón rojo
 // (el Alert nativo solo lo pone rojo en iOS).
 export function ConfirmDialog({
   visible,
@@ -22,10 +24,13 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   loading = false,
+  tone = 'danger',
 }: Props) {
+  const danger = tone === 'danger';
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
-      <View className="flex-1 items-center justify-center bg-black/40 px-8">
+      <View className="flex-1 items-center justify-center px-8">
+        <Pressable style={StyleSheet.absoluteFill} className="bg-black/40" onPress={onCancel} disabled={loading} />
         <View className="w-full gap-4 rounded-2xl bg-white p-6 dark:bg-neutral-900">
           <Text className="text-xl font-bold text-black dark:text-white">{title}</Text>
           <Text className="text-base text-neutral-600 dark:text-neutral-300">{message}</Text>
@@ -39,11 +44,15 @@ export function ConfirmDialog({
             <Pressable
               onPress={onConfirm}
               disabled={loading}
-              className={`flex-1 items-center rounded-xl bg-red-600 py-3 ${loading ? 'opacity-50' : ''}`}>
+              className={`flex-1 items-center rounded-xl py-3 ${
+                danger ? 'bg-red-600' : 'border border-neutral-300 bg-white dark:border-white'
+              } ${loading ? 'opacity-50' : ''}`}>
               {loading ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={danger ? '#fff' : '#000'} />
               ) : (
-                <Text className="text-base font-semibold text-white">{confirmLabel}</Text>
+                <Text className={`text-base font-semibold ${danger ? 'text-white' : 'text-black'}`}>
+                  {confirmLabel}
+                </Text>
               )}
             </Pressable>
           </View>

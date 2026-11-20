@@ -64,7 +64,7 @@ export default function Home() {
     <Screen withBottomInset={false}>
       <ScrollView contentContainerStyle={{ gap: 28, paddingBottom: TabContentPadding }}>
         <View className="flex-row items-center justify-between px-6 pt-4">
-          <Text className="flex-1 text-3xl font-bold text-black dark:text-white" numberOfLines={1}>
+          <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
             {household?.name ?? t('title')}
           </Text>
           <Pressable onPress={() => router.push('/notifications')} hitSlop={8}>

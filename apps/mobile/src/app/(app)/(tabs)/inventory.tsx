@@ -93,7 +93,7 @@ export default function Inventory() {
     <Screen withBottomInset={false}>
       <View className="gap-3 px-6 pb-3 pt-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-3xl font-bold text-black dark:text-white">{t('title')}</Text>
+          <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
           <Pressable
             onPress={() => setSheet('add')}
             hitSlop={8}

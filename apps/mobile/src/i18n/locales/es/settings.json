@@ -3,5 +3,10 @@
   "name": "Nombre",
   "email": "Email",
   "language": "Idioma",
-  "signOut": "Cerrar sesión"
+  "signOut": "Cerrar sesión",
+  "showHelp": "Mostrar ayudas",
+  "showHelpHint": "Los \"?\" que explican cómo funciona cada parte.",
+  "signOutTitle": "¿Cerrar sesión?",
+  "signOutMessage": "Tendrás que volver a iniciar sesión para entrar de nuevo.",
+  "cancel": "Cancelar"
 }

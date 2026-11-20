@@ -1,3 +1,3 @@
 export { db } from './client'
 export * from './schema'
-export { and, asc, count, eq } from 'drizzle-orm'
+export { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'

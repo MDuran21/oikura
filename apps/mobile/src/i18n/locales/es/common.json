@@ -7,7 +7,7 @@
     "tabs": {
       "home": "Inicio",
       "inventory": "Inventario",
-      "shopping": "Compra",
+      "shopping": "Listas de la compra",
       "settings": "Ajustes",
       "stores": "Cestas"
     },
@@ -20,5 +20,6 @@
     }
   },
   "showPassword": "Mostrar contraseña",
-  "hidePassword": "Ocultar contraseña"
+  "hidePassword": "Ocultar contraseña",
+  "back": "Volver"
 }
