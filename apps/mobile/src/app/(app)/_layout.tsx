@@ -11,6 +11,7 @@ export default function AppLayout() {
       <Stack.Screen name="ticket" options={{ title: t('nav.screens.ticket') }} />
       <Stack.Screen name="notifications" options={{ title: t('nav.screens.notifications') }} />
       <Stack.Screen name="create-store" options={{ title: t('nav.screens.createStore') }} />
+      <Stack.Screen name="store/[id]" options={{ title: t('nav.screens.store') }} />
     </Stack>
   );
 }

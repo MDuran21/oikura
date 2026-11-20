@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { authClient } from '@/lib/auth-client';
+import { authErrorMessage } from '@/lib/auth-error';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -36,7 +37,7 @@ export default function SignUp() {
     });
     setLoading(false);
 
-    if (authError) setError(authError.message ?? t('genericError'));
+    if (authError) setError(authErrorMessage(authError, t));
   };
 
   return (

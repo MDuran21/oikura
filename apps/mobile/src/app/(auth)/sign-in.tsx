@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { authClient } from '@/lib/auth-client';
+import { authErrorMessage } from '@/lib/auth-error';
 
 export default function SignIn() {
   const { t } = useTranslation('auth');
@@ -28,7 +29,7 @@ export default function SignIn() {
     });
     setLoading(false);
 
-    if (authError) setError(authError.message ?? t('genericError'));
+    if (authError) setError(authErrorMessage(authError, t));
   };
 
   return (

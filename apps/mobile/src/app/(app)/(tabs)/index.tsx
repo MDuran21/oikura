@@ -1,15 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
+import { ExpiryHints } from '@/components/expiry-hints';
 import { Screen } from '@/components/screen';
+import { TabContentPadding } from '@/constants/theme';
 import { Section } from '@/components/section';
 import { StockCard } from '@/components/stock-card';
 import { groupByExpiry } from '@/lib/expiry';
 import { trpc } from '@/lib/trpc';
+import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { MOCK_PENDING, MOCK_STOCK, type MockStockItem } from '@/mocks/home';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
@@ -31,24 +34,35 @@ function Carousel({ entries }: { entries: { item: MockStockItem }[] }) {
   );
 }
 
+function GuideCard({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <View className="mx-6 gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
+      <View className="gap-1">
+        <Text className="text-lg font-semibold text-black dark:text-white">{title}</Text>
+        <Text className="text-base text-neutral-600 dark:text-neutral-300">{text}</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 export default function Home() {
   const { t } = useTranslation('home');
   const router = useRouter();
+  const openTicket = useTicketEntry();
   const { data: household } = useQuery(trpc.household.getCurrent.queryOptions());
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
 
   const { expired, upcoming } = useMemo(() => groupByExpiry(MOCK_STOCK), []);
   const { drafts, withoutExpiry } = MOCK_PENDING;
 
-  // Sin cestas no se puede subir un ticket: primero se crea la primera.
-  const openTicket = () => {
-    if (stores?.length === 0) router.push({ pathname: '/create-store', params: { next: '/ticket' } });
-    else router.push('/ticket');
-  };
+  const hasStores = (stores?.length ?? 0) > 0;
+  const hasInventory = MOCK_STOCK.length > 0;
+  const noStores = stores?.length === 0;
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: 28, paddingBottom: 32 }}>
+    <Screen withBottomInset={false}>
+      <ScrollView contentContainerStyle={{ gap: 28, paddingBottom: TabContentPadding }}>
         <View className="flex-row items-center justify-between px-6 pt-4">
           <Text className="flex-1 text-3xl font-bold text-black dark:text-white" numberOfLines={1}>
             {household?.name ?? t('title')}
@@ -58,41 +72,57 @@ export default function Home() {
           </Pressable>
         </View>
 
-        <View className="flex-row gap-3 px-6">
-          <View className="flex-1">
-            <ActionButton label={t('speak')} onPress={() => router.push('/voice')} />
-          </View>
-          <View className="flex-1">
-            <ActionButton label={t('ticket')} onPress={openTicket} />
-          </View>
-        </View>
+        {noStores ? (
+          <GuideCard title={t('firstStoreTitle')} text={t('firstStoreText')}>
+            <ActionButton label={t('firstStoreButton')} onPress={() => router.push('/create-store')} />
+          </GuideCard>
+        ) : null}
 
-        {expired.length > 0 ? (
+        {hasStores && !hasInventory ? (
+          <GuideCard title={t('emptyInventoryTitle')} text={t('emptyInventoryText')}>
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <ActionButton label={t('speak')} onPress={() => router.push('/voice')} />
+              </View>
+              <View className="flex-1">
+                <ActionButton label={t('ticket')} onPress={openTicket} />
+              </View>
+            </View>
+          </GuideCard>
+        ) : null}
+
+        {!hasInventory ? (
+          <Section title={t('soon')}>
+            <ExpiryHints />
+          </Section>
+        ) : null}
+
+        {hasInventory && expired.length > 0 ? (
           <Section title={t('expired')}>
             <Carousel entries={expired} />
           </Section>
         ) : null}
 
-        <Section title={t('soon')} actionLabel={t('seeAll')} onAction={() => router.push('/inventory')}>
-          {upcoming.length > 0 ? (
-            <Carousel entries={upcoming} />
-          ) : (
-            <Text className="px-6 text-base text-neutral-500 dark:text-neutral-400">{t('nothingSoon')}</Text>
-          )}
-        </Section>
+        {hasInventory ? (
+          <Section
+            title={t('soon')}
+            actionLabel={t('seeAll')}
+            onAction={() => router.push({ pathname: '/inventory', params: { expiry: 'soon' } })}>
+            {upcoming.length > 0 ? (
+              <Carousel entries={upcoming} />
+            ) : (
+              <Text className="px-6 text-base text-neutral-500 dark:text-neutral-400">{t('nothingSoon')}</Text>
+            )}
+          </Section>
+        ) : null}
 
-        <Section title={t('shopping')} actionLabel={t('seeAll')} onAction={() => router.push('/shopping')}>
-          {stores?.length === 0 ? (
-            <View className="mx-6 gap-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
-              <Text className="text-base text-neutral-600 dark:text-neutral-300">{t('noStores')}</Text>
-              <ActionButton label={t('createFirstStore')} onPress={() => router.push('/create-store')} />
-            </View>
-          ) : (
+        {hasStores ? (
+          <Section title={t('shopping')} actionLabel={t('seeAll')} onAction={() => router.push('/shopping')}>
             <View className="gap-2 px-6">
               {(stores ?? []).map((store) => (
                 <Pressable
                   key={store.id}
-                  onPress={() => router.push('/shopping')}
+                  onPress={() => router.push({ pathname: '/store/[id]', params: { id: store.id } })}
                   className="flex-row items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
                   <Text className="text-base font-medium text-black dark:text-white">{store.name}</Text>
                   <Text className="text-sm text-neutral-500 dark:text-neutral-400">
@@ -101,10 +131,10 @@ export default function Home() {
                 </Pressable>
               ))}
             </View>
-          )}
-        </Section>
+          </Section>
+        ) : null}
 
-        {drafts + withoutExpiry > 0 ? (
+        {hasInventory && drafts + withoutExpiry > 0 ? (
           <Section title={t('toComplete')}>
             <View className="mx-6 gap-1 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
               {drafts > 0 ? (

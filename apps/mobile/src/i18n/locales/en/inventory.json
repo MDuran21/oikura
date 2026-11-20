@@ -9,5 +9,34 @@
     "inDays": "In {{days}} days",
     "frozen": "Frozen",
     "frozenSince": "for {{days}} days"
+  },
+  "search": "Search by name",
+  "noResults": "No products match those filters.",
+  "sort": {
+    "label": "Sort",
+    "expiry": "Expiry",
+    "name": "Name",
+    "recent": "Recently added"
+  },
+  "filters": {
+    "title": "Filters",
+    "button": "Filters",
+    "clear": "Clear",
+    "done": "Done",
+    "location": "Location",
+    "state": "Status",
+    "store": "Basket",
+    "expiry": "Expiry",
+    "opened": "Opened",
+    "frozen": "Frozen",
+    "draft": "Draft",
+    "expired": "Already expired",
+    "soon": "Expiring soon",
+    "noDate": "No date"
+  },
+  "add": {
+    "title": "Add",
+    "speak": "Speak",
+    "ticket": "Upload receipt"
   }
 }

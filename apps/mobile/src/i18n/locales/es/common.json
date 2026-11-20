@@ -8,13 +8,17 @@
       "home": "Inicio",
       "inventory": "Inventario",
       "shopping": "Compra",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "stores": "Cestas"
     },
     "screens": {
       "voice": "Voz",
       "ticket": "Ticket",
       "notifications": "Avisos",
-      "createStore": "Nueva cesta"
+      "createStore": "Nueva cesta",
+      "store": "Cesta"
     }
-  }
+  },
+  "showPassword": "Mostrar contraseña",
+  "hidePassword": "Ocultar contraseña"
 }

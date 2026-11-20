@@ -12,6 +12,22 @@
   "toComplete": "Por completar",
   "drafts": "Borradores por confirmar: {{n}}",
   "noExpiry": "Sin fecha de caducidad: {{n}}",
-  "noStores": "Crea una cesta por cada supermercado donde compras.",
-  "createFirstStore": "Crear mi primera cesta"
+  "firstStoreTitle": "Empieza creando una cesta",
+  "firstStoreText": "Lo primero es crear una cesta para guardar y organizar tus compras y tu inventario.",
+  "firstStoreButton": "Crear una cesta",
+  "emptyInventoryTitle": "Aún no tienes nada en tu inventario",
+  "emptyInventoryText": "Añade tus primeros productos hablando o subiendo el ticket de una compra.",
+  "hints": {
+    "whatTitle": "Aquí verás qué caduca pronto",
+    "whatText": "Los productos que estén a punto de caducar aparecerán en esta fila para que los uses a tiempo.",
+    "colorsTitle": "Los colores te avisan",
+    "legend": {
+      "expired": "Ya caducado",
+      "urgent": "Caduca en 1-2 días",
+      "soon": "Caduca esta semana",
+      "ok": "Con margen"
+    },
+    "fillTitle": "Se llena sola",
+    "fillText": "Añade productos con el ticket de una compra o hablando y aparecerán aquí."
+  }
 }

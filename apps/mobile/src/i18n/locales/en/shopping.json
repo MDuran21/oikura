@@ -12,5 +12,16 @@
   "namePlaceholder": "E.g. Mercadona",
   "create": "Create basket",
   "storeExists": "You already have a basket with that name.",
-  "createError": "Couldn't create the basket. Please try again."
+  "createError": "Couldn't create the basket. Please try again.",
+  "storeProducts": "Products",
+  "noProducts": "This basket doesn't have any products yet.",
+  "deleteStore": "Delete basket",
+  "deleteBlocked": "It can't be deleted while it has products.",
+  "deleteTitle": "Delete this basket?",
+  "deleteMessage": "\"{{name}}\" will be deleted. This action cannot be undone.",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "deleteError": "Couldn't delete the basket.",
+  "storesTitle": "Baskets",
+  "listsEmpty": "Once you create a basket, you'll see each supermarket's list here."
 }

@@ -21,7 +21,7 @@ export default function Settings() {
   };
 
   return (
-    <Screen>
+    <Screen withBottomInset={false}>
       <View className="flex-1 gap-6 p-6">
         <Text className="text-3xl font-bold text-black dark:text-white">{t('title')}</Text>
 

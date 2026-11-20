@@ -61,3 +61,6 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+// Aire bajo el contenido de las pantallas con pestañas, justo encima de la barra.
+export const TabContentPadding = 12;

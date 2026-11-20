@@ -12,5 +12,16 @@
   "namePlaceholder": "Ej. Mercadona",
   "create": "Crear cesta",
   "storeExists": "Ya tienes una cesta con ese nombre.",
-  "createError": "No se ha podido crear la cesta. Inténtalo de nuevo."
+  "createError": "No se ha podido crear la cesta. Inténtalo de nuevo.",
+  "storeProducts": "Productos",
+  "noProducts": "Esta cesta aún no tiene productos.",
+  "deleteStore": "Eliminar cesta",
+  "deleteBlocked": "No se puede eliminar mientras tenga productos.",
+  "deleteTitle": "¿Eliminar esta cesta?",
+  "deleteMessage": "Se eliminará «{{name}}». Esta acción no se puede deshacer.",
+  "delete": "Eliminar",
+  "cancel": "Cancelar",
+  "deleteError": "No se ha podido eliminar la cesta.",
+  "storesTitle": "Cestas",
+  "listsEmpty": "Cuando crees una cesta, aquí verás la lista de cada supermercado."
 }

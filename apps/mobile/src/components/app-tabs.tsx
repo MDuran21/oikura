@@ -11,24 +11,28 @@ export default function AppTabs() {
 
   return (
     <NativeTabs
+      labelVisibilityMode="unlabeled"
       backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>{t('nav.tabs.home')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
+      disableIndicator>
+      <NativeTabs.Trigger name="index" accessibilityLabel={t('nav.tabs.home')}>
+        <NativeTabs.Trigger.Label hidden>{t('nav.tabs.home')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md={{ default: 'home', selected: 'home_filled' }} />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="inventory">
-        <NativeTabs.Trigger.Label>{t('nav.tabs.inventory')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="shippingbox.fill" md="inventory_2" />
+      <NativeTabs.Trigger name="inventory" accessibilityLabel={t('nav.tabs.inventory')}>
+        <NativeTabs.Trigger.Label hidden>{t('nav.tabs.inventory')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'shippingbox', selected: 'shippingbox.fill' }} md={{ default: 'inventory_2', selected: 'inventory_2' }} />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="shopping">
-        <NativeTabs.Trigger.Label>{t('nav.tabs.shopping')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="cart.fill" md="shopping_cart" />
+      <NativeTabs.Trigger name="stores" accessibilityLabel={t('nav.tabs.stores')}>
+        <NativeTabs.Trigger.Label hidden>{t('nav.tabs.stores')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'storefront', selected: 'storefront.fill' }} md={{ default: 'storefront', selected: 'storefront' }} />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="account">
-        <NativeTabs.Trigger.Label>{t('nav.tabs.settings')}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="gearshape.fill" md="settings" />
+      <NativeTabs.Trigger name="shopping" accessibilityLabel={t('nav.tabs.shopping')}>
+        <NativeTabs.Trigger.Label hidden>{t('nav.tabs.shopping')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'checklist', selected: 'checklist.checked' }} md={{ default: 'checklist', selected: 'checklist' }} />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="account" accessibilityLabel={t('nav.tabs.settings')}>
+        <NativeTabs.Trigger.Label hidden>{t('nav.tabs.settings')}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md={{ default: 'settings', selected: 'settings' }} />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

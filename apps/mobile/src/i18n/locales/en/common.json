@@ -8,13 +8,17 @@
       "home": "Home",
       "inventory": "Inventory",
       "shopping": "Shopping",
-      "settings": "Settings"
+      "settings": "Settings",
+      "stores": "Baskets"
     },
     "screens": {
       "voice": "Voice",
       "ticket": "Receipt",
       "notifications": "Alerts",
-      "createStore": "New basket"
+      "createStore": "New basket",
+      "store": "Basket"
     }
-  }
+  },
+  "showPassword": "Show password",
+  "hidePassword": "Hide password"
 }

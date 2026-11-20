@@ -9,5 +9,34 @@
     "inDays": "En {{days}} días",
     "frozen": "Congelado",
     "frozenSince": "desde hace {{days}} días"
+  },
+  "search": "Buscar por nombre",
+  "noResults": "No hay productos con esos filtros.",
+  "sort": {
+    "label": "Orden",
+    "expiry": "Caducidad",
+    "name": "Nombre",
+    "recent": "Añadido recientemente"
+  },
+  "filters": {
+    "title": "Filtros",
+    "button": "Filtros",
+    "clear": "Limpiar",
+    "done": "Listo",
+    "location": "Ubicación",
+    "state": "Estado",
+    "store": "Cesta",
+    "expiry": "Caducidad",
+    "opened": "Abierto",
+    "frozen": "Congelado",
+    "draft": "Borrador",
+    "expired": "Ya caducado",
+    "soon": "Caduca pronto",
+    "noDate": "Sin fecha"
+  },
+  "add": {
+    "title": "Añadir",
+    "speak": "Hablar",
+    "ticket": "Subir ticket"
   }
 }

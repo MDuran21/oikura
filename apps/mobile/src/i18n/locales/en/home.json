@@ -12,6 +12,22 @@
   "toComplete": "To complete",
   "drafts": "Drafts to confirm: {{n}}",
   "noExpiry": "No expiry date: {{n}}",
-  "noStores": "Create one basket for each supermarket where you shop.",
-  "createFirstStore": "Create my first basket"
+  "firstStoreTitle": "Start by creating a basket",
+  "firstStoreText": "First, create a basket to store and organise your shopping and your inventory.",
+  "firstStoreButton": "Create a basket",
+  "emptyInventoryTitle": "You don't have anything in your inventory yet",
+  "emptyInventoryText": "Add your first products by speaking or by uploading a receipt.",
+  "hints": {
+    "whatTitle": "See what expires soon",
+    "whatText": "Products about to expire will show up in this row so you can use them in time.",
+    "colorsTitle": "Colors let you know",
+    "legend": {
+      "expired": "Already expired",
+      "urgent": "Expires in 1-2 days",
+      "soon": "Expires this week",
+      "ok": "Plenty of time"
+    },
+    "fillTitle": "It fills itself",
+    "fillText": "Add products from a purchase receipt or by voice and they will appear here."
+  }
 }
