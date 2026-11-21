@@ -57,7 +57,11 @@
     "error": "No se ha podido guardar. Inténtalo de nuevo.",
     "quantityAndExpiry": "Cantidad y caducidad",
     "datePlaceholder": "dd/mm/aa",
-    "invalidDate": "Fecha no válida"
+    "invalidDate": "Fecha no válida",
+    "missingLocation": "Falta elegir dónde se guarda «{{name}}».",
+    "fixDate": "Revisa la fecha de «{{name}}»: tiene que estar completa, como 23/10/26.",
+    "savedOne": "«{{name}}» añadido al inventario",
+    "savedMany": "{{names}} añadidos al inventario"
   },
   "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos."
 }

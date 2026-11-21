@@ -57,7 +57,11 @@
     "error": "Couldn't save. Please try again.",
     "quantityAndExpiry": "Quantity and expiry",
     "datePlaceholder": "dd/mm/yy",
-    "invalidDate": "Invalid date"
+    "invalidDate": "Invalid date",
+    "missingLocation": "Choose where to store \"{{name}}\".",
+    "fixDate": "Check the date for \"{{name}}\": it must be complete, like 23/10/26.",
+    "savedOne": "\"{{name}}\" added to inventory",
+    "savedMany": "{{names}} added to inventory"
   },
   "empty": "You have nothing at home yet. Tap + to add products."
 }

@@ -1,11 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
 import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
+import { Toast } from '@/components/toast';
 import { TabContentPadding } from '@/constants/theme';
 import { AddSheet } from '@/features/inventory/add-sheet';
 import { FiltersSheet } from '@/features/inventory/filters-sheet';
@@ -19,10 +20,16 @@ type SheetName = 'sort' | 'filters' | 'add' | null;
 
 export default function Inventory() {
   const { t } = useTranslation('inventory');
-  const { expiry } = useLocalSearchParams<{ expiry?: string }>();
+  const { expiry, saved, savedAt } = useLocalSearchParams<{ expiry?: string; saved?: string; savedAt?: string }>();
   const entries = useStockEntries();
   const view = useInventoryView(entries ?? [], expiry);
   const [sheet, setSheet] = useState<SheetName>(null);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+
+  // Aviso al volver de añadir productos: llega por parámetro y `savedAt` distingue un guardado de otro.
+  useEffect(() => {
+    if (saved && savedAt) setToast({ id: Number(savedAt), text: saved });
+  }, [saved, savedAt]);
   const closeSheet = () => setSheet(null);
 
   return (
@@ -79,6 +86,7 @@ export default function Inventory() {
         onClose={closeSheet}
       />
       <AddSheet visible={sheet === 'add'} onClose={closeSheet} />
+      <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
     </Screen>
   );
 }

@@ -15,6 +15,8 @@ import { isDateInputInvalid } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 
+const MAX_NAMES_IN_TOAST = 3;
+
 // Añadir al inventario productos que ya existen: se buscan, cada uno aparece como una card
 // que se retoca (cantidad, ubicación, caducidad) y se guardan todas de golpe.
 export default function AddStock() {
@@ -28,14 +30,24 @@ export default function AddStock() {
 
   const guard = useLeaveGuard(draft.cards.length > 0, false);
   const saver = useSaveStock(() => {
+    // Al volver al inventario se enseña un aviso con un par de nombres de lo que se ha añadido.
+    const names = draft.cards.map((c) => c.product.name);
+    const shown = names.slice(0, MAX_NAMES_IN_TOAST).join(', ') + (names.length > MAX_NAMES_IN_TOAST ? '…' : '');
+    const saved = names.length === 1 ? t('stock.savedOne', { name: shown }) : t('stock.savedMany', { names: shown });
     guard.allowLeaving();
-    router.back();
+    router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
   });
 
   const excludedIds = useMemo(() => draft.cards.map((c) => c.product.id), [draft.cards]);
-  const canSave =
-    draft.cards.length > 0 &&
-    draft.cards.every((c) => c.locationId !== null && !c.lots.some((l) => isDateInputInvalid(l.date)));
+  // Lo primero que impide guardar, para decirlo con el nombre del producto en vez de dejar el botón apagado sin más.
+  const problem = (() => {
+    for (const card of draft.cards) {
+      if (card.locationId === null) return t('stock.missingLocation', { name: card.product.name });
+      if (card.lots.some((l) => isDateInputInvalid(l.date))) return t('stock.fixDate', { name: card.product.name });
+    }
+    return null;
+  })();
+  const canSave = draft.cards.length > 0 && problem === null;
 
   return (
     <Screen>
@@ -61,6 +73,7 @@ export default function AddStock() {
             ))
           )}
 
+          {problem ? <Text className="text-sm text-neutral-500 dark:text-neutral-400">{problem}</Text> : null}
           {saver.failed ? <Text className="text-sm text-red-600">{t('stock.error')}</Text> : null}
 
           {draft.cards.length > 0 ? (
