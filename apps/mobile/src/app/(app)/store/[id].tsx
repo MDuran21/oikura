@@ -1,16 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Mic, Receipt } from 'lucide-react-native';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
-import { Sheet } from '@/components/sheet';
 import { ActionButton } from '@/components/action-button';
-import { useIconColors } from '@/lib/use-icon-colors';
-import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { trpc } from '@/lib/trpc';
 
 export default function StoreDetail() {
@@ -18,9 +13,6 @@ export default function StoreDetail() {
   const { t: tc } = useTranslation('common');
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [creating, setCreating] = useState(false);
-  const openTicket = useTicketEntry();
-  const icons = useIconColors();
 
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id }));
   const { data: products } = useQuery(trpc.product.list.queryOptions({ storeId: id }));
@@ -49,7 +41,7 @@ export default function StoreDetail() {
             ) : (
               <Skeleton className="h-5 w-32 rounded-lg" />
             )}
-            <ActionButton compact label={t('createProduct')} onPress={() => setCreating(true)} />
+            <ActionButton compact label={t('createProduct')} onPress={() => router.push({ pathname: '/create-product', params: { storeId: id } })} />
           </View>
         </View>
 
@@ -77,35 +69,6 @@ export default function StoreDetail() {
           )}
         </View>
       </ScrollView>
-
-      <Sheet visible={creating} title={t('chooseMethod')} onClose={() => setCreating(false)}>
-        <View className="gap-3">
-          <Pressable
-            onPress={() => {
-              setCreating(false);
-              router.push({ pathname: '/create-product', params: { storeId: id } });
-            }}
-            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
-            <Mic size={22} color={icons.strong} />
-            <View className="flex-1 gap-1">
-              <Text className="text-base font-semibold text-black dark:text-white">{t('methodVoice')}</Text>
-              <Text className="text-sm text-neutral-600 dark:text-neutral-300">{t('methodVoiceText')}</Text>
-            </View>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setCreating(false);
-              openTicket();
-            }}
-            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
-            <Receipt size={22} color={icons.strong} />
-            <View className="flex-1 gap-1">
-              <Text className="text-base font-semibold text-black dark:text-white">{t('methodTicket')}</Text>
-              <Text className="text-sm text-neutral-600 dark:text-neutral-300">{t('methodTicketText')}</Text>
-            </View>
-          </Pressable>
-        </View>
-      </Sheet>
     </Screen>
   );
 }
