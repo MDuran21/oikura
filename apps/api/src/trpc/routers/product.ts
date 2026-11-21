@@ -51,6 +51,7 @@ export const productRouter = router({
         locationId: matched?.id ?? null,
         shelfLifeDays: parsed.shelfLifeDays,
         openedShelfLifeDays: parsed.openedShelfLifeDays,
+        category: parsed.category,
         emoji: cleanEmoji(parsed.emoji),
       }
     }),
@@ -84,6 +85,7 @@ export const productRouter = router({
         name: z.string().trim().min(1).max(80),
         storeId: z.string().uuid(),
         defaultLocationId: z.string().uuid(),
+        category: z.enum(['food', 'non_food']),
         emoji: z.string().max(16).optional(),
         shelfLifeDays: z.number().int().min(1).max(3650).optional(),
         openedShelfLifeDays: z.number().int().min(1).max(3650).optional(),
@@ -126,8 +128,11 @@ export const productRouter = router({
           defaultLocationId: input.defaultLocationId,
           name: input.name,
           emoji,
-          shelfLifeDays: input.shelfLifeDays,
-          openedShelfLifeDays: input.openedShelfLifeDays,
+          category: input.category,
+          // Lo no comestible no caduca: sin duraciones, y con nivel de existencias (lo exige la tabla).
+          level: input.category === 'non_food' ? 'ok' : undefined,
+          shelfLifeDays: input.category === 'food' ? input.shelfLifeDays : undefined,
+          openedShelfLifeDays: input.category === 'food' ? input.openedShelfLifeDays : undefined,
           status: 'confirmed',
           origin: 'manual',
         })

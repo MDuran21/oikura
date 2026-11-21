@@ -7,9 +7,10 @@ import { findMembership } from '../membership'
 // Ubicaciones que se crean con el hogar. El usuario puede renombrarlas;
 // el congelador no se podrá borrar (se hará cumplir al escribir location.delete).
 const DEFAULT_LOCATIONS = [
+  { name: 'Despensa', kind: 'pantry' },
   { name: 'Nevera', kind: 'fridge' },
   { name: 'Congelador', kind: 'freezer' },
-  { name: 'Despensa', kind: 'pantry' },
+  { name: 'Otro', kind: 'other' }, // para lo que no es comida: baño, limpieza...
 ] as const
 
 export const householdRouter = router({

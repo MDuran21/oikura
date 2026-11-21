@@ -6,9 +6,10 @@ import { and, asc, db, eq, household, location, product, productAlias, store } f
 import { normalizeName } from '../trpc/normalize'
 
 const LOCATIONS = [
+  { name: 'Despensa', kind: 'pantry' },
   { name: 'Nevera', kind: 'fridge' },
   { name: 'Congelador', kind: 'freezer' },
-  { name: 'Despensa', kind: 'pantry' },
+  { name: 'Otro', kind: 'other' },
 ] as const
 
 const STORE_NAME = 'Mercadona'

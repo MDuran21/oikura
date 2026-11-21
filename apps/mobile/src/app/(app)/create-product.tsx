@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { Mic, Smile, Square } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmojiPicker } from '@/components/emoji-picker';
 import { HelpButton } from '@/components/help-button';
 import { Screen } from '@/components/screen';
+import { Toast } from '@/components/toast';
 import { TextField } from '@/components/text-field';
 import { useShowHelp } from '@/lib/help-preference';
 import { useIconColors } from '@/lib/use-icon-colors';
@@ -41,19 +42,13 @@ export default function CreateProduct() {
   const { t, i18n } = useTranslation('shopping');
   const { t: tc } = useTranslation('common');
   const router = useRouter();
-  // useNavigation sin tipar no conoce 'beforeRemove'; se tipa solo lo que se usa.
-  const navigation = useNavigation() as unknown as {
-    addListener: (
-      type: 'beforeRemove',
-      callback: (e: { data: { action: unknown }; preventDefault: () => void }) => void,
-    ) => () => void;
-    dispatch: (action: never) => void;
-  };
   const queryClient = useQueryClient();
   const { storeId } = useLocalSearchParams<{ storeId: string }>();
   const [name, setName] = useState('');
   const [pickedLocationId, setPickedLocationId] = useState<string | null>(null);
-  const [savedName, setSavedName] = useState<string | null>(null);
+  const [category, setCategory] = useState<'food' | 'non_food' | null>(null);
+  const [categoryHelpOpen, setCategoryHelpOpen] = useState(false);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const icons = useIconColors();
   const [phase, setPhase] = useState<Phase>('idle');
   const [transcript, setTranscript] = useState('');
@@ -61,8 +56,8 @@ export default function CreateProduct() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const transcriptRef = useRef('');
   const phaseRef = useRef<Phase>('idle');
-  const leavingRef = useRef(false);
-  const pendingAction = useRef<unknown>(null);
+  const repeatRef = useRef<(() => void) | null>(null);
+  const savingRef = useRef(false);
   const listening = phase === 'listening';
   // Mientras se dicta o se procesa, el formulario y el botón de volver quedan bloqueados.
   const locked = phase !== 'idle';
@@ -133,10 +128,10 @@ export default function CreateProduct() {
       const result = await trpcClient.product.parseVoice.mutate({ text });
       setName(result.name);
       if (result.locationId) setPickedLocationId(result.locationId);
+      if (result.category) setCategory(result.category);
       setEmoji(result.emoji);
       setShelfLife(result.shelfLifeDays ? String(result.shelfLifeDays) : '');
       setOpenedLife(result.openedShelfLifeDays ? String(result.openedShelfLifeDays) : '');
-      setSavedName(null);
     } catch {
       setVoiceError(t('voiceError'));
     } finally {
@@ -165,33 +160,18 @@ export default function CreateProduct() {
   }
 
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
-  // Hasta que el usuario elija, se propone la primera ubicación.
-  const locationId = pickedLocationId ?? locations?.[0]?.id ?? null;
+  const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
+  // Sin ubicación preseleccionada: hay que elegirla.
+  const locationId = pickedLocationId;
 
   const dirty =
     name.trim().length > 0 ||
     emoji !== null ||
     shelfLife !== '' ||
     openedLife !== '' ||
-    (pickedLocationId !== null && pickedLocationId !== locations?.[0]?.id);
+    category !== null ||
+    pickedLocationId !== null;
 
-  // Salir (botón volver, atrás del móvil o gesto): bloqueado mientras se dicta,
-  // y con aviso si hay cambios sin guardar.
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        if (leavingRef.current) return;
-        if (phaseRef.current !== 'idle') {
-          e.preventDefault();
-          return;
-        }
-        if (!dirty) return;
-        e.preventDefault();
-        pendingAction.current = e.data.action;
-        setConfirmLeave(true);
-      }),
-    [navigation, dirty],
-  );
 
   const create = useMutation(
     trpc.product.create.mutationOptions({
@@ -205,23 +185,40 @@ export default function CreateProduct() {
     }),
   );
 
+  // Ocupado: dictando, procesando o guardando. Todo el formulario queda bloqueado.
+  const busy = locked || create.isPending;
+
+  // Salir (botón volver, atrás del móvil o gesto): bloqueado mientras se dicta,
+  // y con aviso si hay cambios sin guardar.
+  const disablePrevention = usePreventRemove(dirty || busy, ({ repeat }) => {
+    if (phaseRef.current !== 'idle' || savingRef.current) return;
+    repeatRef.current = repeat;
+    setConfirmLeave(true);
+  });
+
   const [closing, setClosing] = useState(true);
-  const canSave = name.trim().length > 0 && !!locationId && !create.isPending;
+  const canSave = name.trim().length > 0 && !!locationId && category !== null && !create.isPending;
 
   function save(close: boolean) {
-    if (!locationId) return;
+    if (!locationId || !category) return;
     const saved = name.trim();
+    Keyboard.dismiss();
+    savingRef.current = true;
     setClosing(close);
     create.mutate(
       {
         name: saved,
         storeId,
         defaultLocationId: locationId,
+        category,
         emoji: emoji ?? undefined,
-        shelfLifeDays: toDays(shelfLife),
-        openedShelfLifeDays: toDays(openedLife),
+        shelfLifeDays: category === 'food' ? toDays(shelfLife) : undefined,
+        openedShelfLifeDays: category === 'food' ? toDays(openedLife) : undefined,
       },
       {
+        onSettled: () => {
+          savingRef.current = false;
+        },
         onSuccess: (created) => {
           // Sin emoji elegido, se pide a la IA en segundo plano; la lista se refresca cuando llega.
           if (!emoji) {
@@ -231,14 +228,16 @@ export default function CreateProduct() {
               .catch(() => {});
           }
           if (close) {
-            leavingRef.current = true;
+            disablePrevention();
             router.back();
           } else {
             setName('');
             setEmoji(null);
+            setCategory(null);
+            setPickedLocationId(null);
             setShelfLife('');
             setOpenedLife('');
-            setSavedName(saved);
+            setToast({ id: Date.now(), text: t('productCreatedIn', { name: saved, store: store?.name ?? '' }) });
           }
         },
       },
@@ -257,7 +256,7 @@ export default function CreateProduct() {
       <ScrollView contentContainerStyle={{ gap: 24, padding: 24, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <View className="flex-row items-center justify-between">
           <Text className="text-2xl font-bold text-black dark:text-white">{t('createProductTitle')}</Text>
-          <Pressable onPress={() => router.back()} hitSlop={8} disabled={locked} className={locked ? 'opacity-40' : ''}>
+          <Pressable onPress={() => router.back()} hitSlop={8} disabled={busy} className={busy ? 'opacity-40' : ''}>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
           </Pressable>
         </View>
@@ -265,7 +264,7 @@ export default function CreateProduct() {
         <Pressable
           onPress={toggleVoice}
           accessibilityRole="button"
-          disabled={phase === 'processing'}
+          disabled={phase === 'processing' || create.isPending}
           accessibilityLabel={listening ? t('listening') : t('tapToSpeak')}
           className="flex-row items-center gap-3 self-start">
           <View className="h-10 w-10 items-center justify-center">
@@ -296,7 +295,7 @@ export default function CreateProduct() {
         ) : null}
         {voiceError ? <Text className="text-sm text-red-600">{voiceError}</Text> : null}
 
-        <View pointerEvents={locked ? 'none' : 'auto'} className={`gap-6 ${locked ? 'opacity-40' : ''}`}>
+        <View pointerEvents={busy ? 'none' : 'auto'} className={`gap-6 ${busy ? 'opacity-40' : ''}`}>
         <View className="flex-row items-end gap-3">
           <Pressable
             onPress={() => setPickingEmoji(true)}
@@ -316,7 +315,6 @@ export default function CreateProduct() {
               value={name}
               onChangeText={(v) => {
                 setName(v);
-                setSavedName(null);
               }}
               autoCapitalize="sentences"
               maxLength={80}
@@ -330,6 +328,40 @@ export default function CreateProduct() {
           onSelect={setEmoji}
           onClose={() => setPickingEmoji(false)}
         />
+
+        <View className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('edibleLabel')}</Text>
+            <HelpButton label={t('edibleHelpTitle')} onPress={() => setCategoryHelpOpen((o) => !o)} />
+          </View>
+          {showHelp && categoryHelpOpen ? (
+            <View className="rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
+              <Text className="text-sm text-neutral-700 dark:text-neutral-300">{t('edibleHelpText')}</Text>
+            </View>
+          ) : null}
+          <View className="flex-row gap-2">
+            {(['food', 'non_food'] as const).map((value) => {
+              const selected = category === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => {
+                    setCategory(value);
+                    if (value === 'non_food') {
+                      setShelfLife('');
+                      setOpenedLife('');
+                    }
+                  }}
+                  className={`rounded-full px-4 py-2 ${selected ? 'bg-neutral-900 dark:bg-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
+                  <Text
+                    className={`text-sm ${selected ? 'font-semibold text-white dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}>
+                    {value === 'food' ? t('edibleYes') : t('edibleNo')}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
 
         <View className="gap-2">
           <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('locationLabel')}</Text>
@@ -351,12 +383,20 @@ export default function CreateProduct() {
           </View>
         </View>
 
-        <View className="gap-3">
+        <View
+          pointerEvents={category === 'food' ? 'auto' : 'none'}
+          className={`gap-3 ${category === 'food' ? '' : 'opacity-40'}`}>
           <View className="flex-row items-center gap-2">
             <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('durationLabel')}</Text>
             <Text className="text-xs text-neutral-400 dark:text-neutral-500">{t('optional')}</Text>
             <HelpButton label={t('durationHelpTitle')} onPress={() => setHelpOpen((o) => !o)} />
           </View>
+
+          {category !== 'food' ? (
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">
+              {category === 'non_food' ? t('durationNotFood') : t('durationChooseFirst')}
+            </Text>
+          ) : null}
 
           {showHelp && helpOpen ? (
             <View className="gap-2 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
@@ -383,12 +423,6 @@ export default function CreateProduct() {
 
         {errorText ? <Text className="text-sm text-red-600">{errorText}</Text> : null}
 
-        {savedName ? (
-          <Text className="text-center text-sm text-neutral-500 dark:text-neutral-400">
-            {t('productSaved', { name: savedName })}
-          </Text>
-        ) : null}
-
         <View className="gap-3">
           <ActionButton
             label={t('save')}
@@ -400,12 +434,17 @@ export default function CreateProduct() {
             onPress={() => save(false)}
             disabled={!canSave || create.isPending}
             className={`items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800 ${!canSave ? 'opacity-50' : ''}`}>
-            <Text className="text-base font-medium text-black dark:text-white">{t('saveAndAnother')}</Text>
+            {create.isPending && !closing ? (
+              <ActivityIndicator color={icons.strong} />
+            ) : (
+              <Text className="text-base font-medium text-black dark:text-white">{t('saveAndAnother')}</Text>
+            )}
           </Pressable>
         </View>
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
+      <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
       <ConfirmDialog
         visible={confirmLeave}
         tone="default"
@@ -415,9 +454,9 @@ export default function CreateProduct() {
         cancelLabel={t('discardCancel')}
         onCancel={() => setConfirmLeave(false)}
         onConfirm={() => {
-          leavingRef.current = true;
+          disablePrevention();
           setConfirmLeave(false);
-          navigation.dispatch(pendingAction.current as never);
+          repeatRef.current?.();
         }}
       />
     </Screen>
