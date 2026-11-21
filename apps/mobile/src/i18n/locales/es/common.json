@@ -19,7 +19,21 @@
       "store": "Cesta"
     }
   },
+  "discardTitle": "¿Salir sin guardar?",
+  "discardMessage": "Has hecho cambios y no se guardarán.",
+  "discardConfirm": "Salir",
+  "discardCancel": "Seguir editando",
   "showPassword": "Mostrar contraseña",
   "hidePassword": "Ocultar contraseña",
-  "back": "Volver"
+  "back": "Volver",
+  "voice": {
+    "tapToSpeak": "Toca para hablar",
+    "listening": "Escuchando… toca para parar",
+    "processing": "Procesando…",
+    "error": {
+      "denied": "Necesito permiso para usar el micrófono.",
+      "noSpeech": "No te he oído. Inténtalo otra vez.",
+      "failed": "No he podido entender el producto. Prueba otra vez o escríbelo."
+    }
+  }
 }

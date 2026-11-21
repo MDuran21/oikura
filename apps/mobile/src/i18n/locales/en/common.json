@@ -19,7 +19,21 @@
       "store": "Basket"
     }
   },
+  "discardTitle": "Leave without saving?",
+  "discardMessage": "You've made changes and they won't be saved.",
+  "discardConfirm": "Leave",
+  "discardCancel": "Keep editing",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
-  "back": "Back"
+  "back": "Back",
+  "voice": {
+    "tapToSpeak": "Tap to speak",
+    "listening": "Listening… tap to stop",
+    "processing": "Processing…",
+    "error": {
+      "denied": "I need microphone permission.",
+      "noSpeech": "I didn't hear you. Try again.",
+      "failed": "I couldn't understand the product. Try again or type it."
+    }
+  }
 }
