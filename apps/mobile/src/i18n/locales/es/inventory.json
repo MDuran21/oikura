@@ -37,6 +37,27 @@
   "add": {
     "title": "Añadir",
     "speak": "Hablar",
-    "ticket": "Subir ticket"
-  }
+    "ticket": "Subir ticket",
+    "fromProducts": "Desde mis productos"
+  },
+  "stock": {
+    "title": "Añadir al inventario",
+    "searchPlaceholder": "Busca entre tus productos",
+    "noMatches": "No hay productos con ese nombre.",
+    "emptyHint": "Busca un producto y tócalo para añadirlo. Aquí podrás ajustar cantidad, ubicación y caducidad antes de guardar.",
+    "quantity": "Cantidad",
+    "more": "Una más",
+    "less": "Una menos",
+    "addDate": "Otra fecha",
+    "removeDate": "Quitar esta fecha",
+    "total": "Total: {{n}}",
+    "openedInfo": "Una vez abierto, dura {{n}} días.",
+    "remove": "Quitar",
+    "save": "Guardar en el inventario",
+    "error": "No se ha podido guardar. Inténtalo de nuevo.",
+    "quantityAndExpiry": "Cantidad y caducidad",
+    "datePlaceholder": "dd/mm/aa",
+    "invalidDate": "Fecha no válida"
+  },
+  "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos."
 }

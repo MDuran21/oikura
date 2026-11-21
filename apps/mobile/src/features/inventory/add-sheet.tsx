@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Mic, Receipt } from 'lucide-react-native';
+import { Mic, PackagePlus, Receipt } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
@@ -9,7 +9,7 @@ import { useTicketEntry } from '@/lib/use-ticket-entry';
 
 type Props = { visible: boolean; onClose: () => void };
 
-// Formas de añadir productos desde el inventario: por voz o con un ticket.
+// Formas de añadir productos desde el inventario: desde tus productos, por voz o con un ticket.
 export function AddSheet({ visible, onClose }: Props) {
   const { t } = useTranslation('inventory');
   const router = useRouter();
@@ -25,6 +25,12 @@ export function AddSheet({ visible, onClose }: Props) {
   return (
     <Sheet visible={visible} title={t('add.title')} onClose={onClose}>
       <View className="gap-2">
+        <Pressable
+          onPress={goTo(() => router.push('/add-stock'))}
+          className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+          <PackagePlus size={20} color={icons.strong} />
+          <Text className="text-base text-black dark:text-white">{t('add.fromProducts')}</Text>
+        </Pressable>
         <Pressable
           onPress={goTo(() => router.push('/voice'))}
           className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">

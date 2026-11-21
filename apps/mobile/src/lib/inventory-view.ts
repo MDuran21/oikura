@@ -1,8 +1,10 @@
 import { UPCOMING_WINDOW_DAYS, daysUntil } from '@/lib/expiry';
+import { normalizeText } from '@/lib/text';
 
 // Lo mínimo que necesita la vista de inventario de cada producto en casa.
 export type InventoryEntry = {
   name: string;
+  quantity?: number;
   locationName: string;
   storeName: string;
   status: 'active' | 'opened' | 'draft';
@@ -30,9 +32,6 @@ export const countActiveFilters = (f: Filters) =>
 export function toggle<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
-
-const normalize = (s: string) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 // Dentro de un grupo basta con cumplir una opción; entre grupos hay que cumplirlos todos.
 const matchesGroup = <T>(selected: T[], test: (value: T) => boolean) =>
@@ -63,11 +62,11 @@ export function applyInventoryView<T extends InventoryEntry>(
   view: { query: string; filters: Filters; sort: SortKey },
 ): T[] {
   const { query, filters, sort } = view;
-  const q = normalize(query);
+  const q = normalizeText(query);
 
   const filtered = items.filter(
     (item) =>
-      (q === '' || normalize(item.name).includes(q)) &&
+      (q === '' || normalizeText(item.name).includes(q)) &&
       matchesGroup(filters.locations, (l) => item.locationName === l) &&
       matchesGroup(filters.stores, (s) => item.storeName === s) &&
       matchesGroup(filters.states, (s) => matchesState(item, s)) &&

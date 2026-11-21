@@ -55,9 +55,6 @@ export const product = pgTable(
     // Opcionales: duración estimada si el producto no trae fecha, y días que dura una vez abierto.
     shelfLifeDays: integer('shelf_life_days'),
     openedShelfLifeDays: integer('opened_shelf_life_days'),
-    onList: boolean('on_list').default(false).notNull(),
-    listQuantity: integer('list_quantity').default(1).notNull(),
-    inCart: boolean('in_cart').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()
@@ -66,7 +63,6 @@ export const product = pgTable(
   },
   (t) => [
     uniqueIndex('product_store_name_uq').on(t.storeId, t.name),
-    index('product_store_on_list_idx').on(t.storeId, t.onList),
     check(
       'product_confirmed_food_has_location',
       sql`${t.status} <> 'confirmed' or ${t.category} = 'non_food' or ${t.defaultLocationId} is not null`,
@@ -95,5 +91,36 @@ export const productAlias = pgTable(
   (t) => [
     uniqueIndex('product_alias_store_name_uq').on(t.storeId, t.normalizedName),
     index('product_alias_product_idx').on(t.productId),
+  ],
+);
+
+// Una línea de la lista de la compra de una cesta. Es solo texto hasta que se identifica:
+// `productId` se rellena si coincide con un molde (o lo apuntaste desde el catálogo), y si
+// no, el producto se crea al ordenar la compra. Al terminar la compra, lo cogido queda con
+// `purchasedAt` ("por ordenar") y lo no cogido sigue apuntado para la próxima.
+export const listItem = pgTable(
+  'list_item',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    householdId: uuid('household_id')
+      .notNull()
+      .references(() => household.id, { onDelete: 'cascade' }),
+    storeId: uuid('store_id')
+      .notNull()
+      .references(() => store.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id').references(() => product.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    normalizedName: text('normalized_name').notNull(),
+    quantity: integer('quantity').default(1).notNull(),
+    inCart: boolean('in_cart').default(false).notNull(),
+    purchasedAt: timestamp('purchased_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    index('list_item_store_idx').on(t.storeId),
+    uniqueIndex('list_item_store_active_name_uq')
+      .on(t.storeId, t.normalizedName)
+      .where(sql`${t.purchasedAt} is null`),
+    check('list_item_quantity_positive', sql`${t.quantity} > 0`),
   ],
 );

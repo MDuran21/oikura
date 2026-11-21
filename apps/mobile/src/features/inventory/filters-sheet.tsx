@@ -3,17 +3,19 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { ChipScroller } from '@/components/chip-scroller';
 import { Sheet } from '@/components/sheet';
 import type { ExpiryFilter, Filters, StateFilter } from '@/lib/inventory-view';
 
 const STATES: StateFilter[] = ['opened', 'frozen', 'draft'];
 const EXPIRIES: ExpiryFilter[] = ['expired', 'soon', 'noDate'];
 
-function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
+// `scroll`: las opciones van en una sola fila deslizable (las ubicaciones), en vez de en varias líneas.
+function FilterGroup({ label, children, scroll = false }: { label: string; children: ReactNode; scroll?: boolean }) {
   return (
     <View className="gap-2">
       <Text className="text-sm text-neutral-500 dark:text-neutral-400">{label}</Text>
-      <View className="flex-row flex-wrap gap-2">{children}</View>
+      {scroll ? <ChipScroller>{children}</ChipScroller> : <View className="flex-row flex-wrap gap-2">{children}</View>}
     </View>
   );
 }
@@ -56,7 +58,7 @@ export function FiltersSheet({
   return (
     <Sheet visible={visible} title={t('filters.title')} onClose={onClose}>
       <ScrollView contentContainerStyle={{ gap: 20 }}>
-        <FilterGroup label={t('filters.location')}>{options('locations', locationOptions)}</FilterGroup>
+        <FilterGroup label={t('filters.location')} scroll>{options('locations', locationOptions)}</FilterGroup>
         <FilterGroup label={t('filters.state')}>{options('states', STATES, translated)}</FilterGroup>
         <FilterGroup label={t('filters.store')}>{options('stores', storeOptions)}</FilterGroup>
         <FilterGroup label={t('filters.expiry')}>{options('expiry', EXPIRIES, translated)}</FilterGroup>

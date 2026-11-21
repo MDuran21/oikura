@@ -1,10 +1,11 @@
+import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 type ListStatus = 'writing' | 'shopping' | 'review';
 
-type StoreList = { name: string; pending: number; inCart: number; drafts: number };
+type StoreList = { id: string; name: string; pending: number; inCart: number; drafts: number };
 
 const STATUS_STYLES: Record<ListStatus, { box: string; text: string }> = {
   writing: { box: 'bg-neutral-200 dark:bg-neutral-700', text: 'text-neutral-700 dark:text-neutral-200' },
@@ -51,6 +52,7 @@ function Count({ value }: { value: number }) {
 // Sección de una cesta en "Listas de la compra": su nombre y la tarjeta con el estado de su lista.
 export function StoreListCard({ list }: { list: StoreList }) {
   const { t } = useTranslation('shopping');
+  const router = useRouter();
   const status = statusOf(list);
 
   return (
@@ -58,7 +60,9 @@ export function StoreListCard({ list }: { list: StoreList }) {
       <Text className="text-xl font-semibold text-black dark:text-white" numberOfLines={1}>
         {list.name}
       </Text>
-      <View className="gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
+      <Pressable
+        onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: list.id } })}
+        className="gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
         <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">
           {t('listCardTitle')}
         </Text>
@@ -78,7 +82,7 @@ export function StoreListCard({ list }: { list: StoreList }) {
             <Count value={list.drafts} />
           </Row>
         ) : null}
-      </View>
+      </Pressable>
     </View>
   );
 }

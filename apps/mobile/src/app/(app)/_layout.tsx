@@ -15,7 +15,9 @@ export default function AppLayout() {
         options={{ headerShown: false, presentation: 'transparentModal', animation: 'slide_from_bottom' }}
       />
       <Stack.Screen name="create-product" options={{ headerShown: false }} />
+      <Stack.Screen name="add-stock" options={{ headerShown: false }} />
       <Stack.Screen name="store/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="list/[storeId]" options={{ headerShown: false }} />
     </Stack>
   );
 }

@@ -15,6 +15,13 @@
       "when": 1795281510996,
       "tag": "0001_absurd_overlord",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795301966199,
+      "tag": "0002_tearful_nightmare",
+      "breakpoints": true
     }
   ]
 }

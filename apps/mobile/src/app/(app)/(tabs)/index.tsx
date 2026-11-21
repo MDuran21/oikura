@@ -17,11 +17,11 @@ import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
-import { MOCK_PENDING, MOCK_STOCK, type MockStockItem } from '@/mocks/home';
+import { useStockEntries, type StockEntry } from '@/features/inventory/use-stock-entries';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
 
-function Carousel({ entries }: { entries: { item: MockStockItem }[] }) {
+function Carousel({ entries }: { entries: { item: StockEntry }[] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={CAROUSEL_STYLE}>
       {entries.map(({ item }) => (
@@ -58,11 +58,14 @@ export default function Home() {
   const { data: household } = useQuery(trpc.household.getCurrent.queryOptions());
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
 
-  const { expired, upcoming } = useMemo(() => groupByExpiry(MOCK_STOCK), []);
-  const { drafts, withoutExpiry } = MOCK_PENDING;
+  const entries = useStockEntries();
+  const { expired, upcoming } = useMemo(() => groupByExpiry(entries ?? []), [entries]);
+  const drafts = entries?.filter((e) => e.status === 'draft').length ?? 0;
+  const withoutExpiry = entries?.filter((e) => e.needsDate).length ?? 0;
 
   const hasStores = (stores?.length ?? 0) > 0;
-  const hasInventory = MOCK_STOCK.length > 0;
+  const loadingInventory = entries === undefined;
+  const hasInventory = (entries?.length ?? 0) > 0;
   const noStores = stores?.length === 0;
 
   return (
@@ -91,7 +94,7 @@ export default function Home() {
           </GuideCard>
         ) : null}
 
-        {hasStores && !hasInventory ? (
+        {hasStores && !loadingInventory && !hasInventory ? (
           <GuideCard title={t('emptyInventoryTitle')} text={t('emptyInventoryText')}>
             <View className="flex-row gap-3">
               <View className="flex-1">
@@ -104,7 +107,15 @@ export default function Home() {
           </GuideCard>
         ) : null}
 
-        {!hasInventory ? (
+        {loadingInventory ? (
+          <Section title={t('soon')}>
+            <View className="gap-2 px-6">
+              <Skeleton className="h-24 rounded-xl" />
+            </View>
+          </Section>
+        ) : null}
+
+        {!loadingInventory && !hasInventory ? (
           <Section title={t('soon')}>
             <ExpiryHints />
           </Section>

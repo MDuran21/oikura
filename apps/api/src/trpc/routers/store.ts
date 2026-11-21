@@ -11,13 +11,19 @@ export const storeRouter = router({
         id: store.id,
         name: store.name,
         products: count(product.id),
-        pending: sql<number>`count(${product.id}) filter (where ${product.onList})::int`,
-        inCart: sql<number>`count(${product.id}) filter (where ${product.inCart})::int`,
-        // Stock de esta cesta recién comprado que aún no se ha confirmado (caducidades pendientes).
+        // Líneas apuntadas todavía por comprar, las que ya van en el carro y las compradas
+        // que aún no se han ordenado.
+        pending: sql<number>`(
+          select count(*)::int from list_item li
+          where li.store_id = ${store.id} and li.purchased_at is null
+        )`,
+        inCart: sql<number>`(
+          select count(*)::int from list_item li
+          where li.store_id = ${store.id} and li.purchased_at is null and li.in_cart
+        )`,
         drafts: sql<number>`(
-          select count(*)::int from stock_item si
-          join product p on p.id = si.product_id
-          where p.store_id = ${store.id} and si.state = 'draft'
+          select count(*)::int from list_item li
+          where li.store_id = ${store.id} and li.purchased_at is not null
         )`,
       })
       .from(store)

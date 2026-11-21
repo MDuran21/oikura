@@ -6,6 +6,15 @@ export const SOON_MAX_DAYS = 7; // amarillo: hasta una semana
 export const UPCOMING_WINDOW_DAYS = 14; // "caduca pronto" no mira más allá
 export const MAX_CAROUSEL_ITEMS = 10;
 
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** Fecha (local) dentro de N días, también como AAAA-MM-DD que es lo que guarda el servidor. */
+export function dateInDays(days: number): { date: Date; iso: string } {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return { date, iso: `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` };
+}
+
 export type ExpiryTone = 'expired' | 'urgent' | 'soon' | 'ok' | 'frozen';
 
 /** Días de calendario hasta la fecha. Negativo = ya caducó. */

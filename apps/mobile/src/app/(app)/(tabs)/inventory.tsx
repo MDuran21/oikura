@@ -5,6 +5,7 @@ import { FlatList, Text, View } from 'react-native';
 
 import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
+import { Skeleton } from '@/components/skeleton';
 import { TabContentPadding } from '@/constants/theme';
 import { AddSheet } from '@/features/inventory/add-sheet';
 import { FiltersSheet } from '@/features/inventory/filters-sheet';
@@ -12,14 +13,15 @@ import { InventoryRow } from '@/features/inventory/inventory-row';
 import { InventoryToolbar } from '@/features/inventory/inventory-toolbar';
 import { SortSheet } from '@/features/inventory/sort-sheet';
 import { useInventoryView } from '@/features/inventory/use-inventory-view';
-import { MOCK_STOCK } from '@/mocks/home';
+import { useStockEntries } from '@/features/inventory/use-stock-entries';
 
 type SheetName = 'sort' | 'filters' | 'add' | null;
 
 export default function Inventory() {
   const { t } = useTranslation('inventory');
   const { expiry } = useLocalSearchParams<{ expiry?: string }>();
-  const view = useInventoryView(MOCK_STOCK, expiry);
+  const entries = useStockEntries();
+  const view = useInventoryView(entries ?? [], expiry);
   const [sheet, setSheet] = useState<SheetName>(null);
   const closeSheet = () => setSheet(null);
 
@@ -50,7 +52,17 @@ export default function Inventory() {
         contentContainerStyle={{ paddingBottom: TabContentPadding }}
         ItemSeparatorComponent={() => <View className="mx-6 h-px bg-neutral-200 dark:bg-neutral-800" />}
         ListEmptyComponent={
-          <Text className="px-6 py-6 text-base text-neutral-500 dark:text-neutral-400">{t('noResults')}</Text>
+          entries === undefined ? (
+            <View className="gap-2 px-6 py-3">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-12 rounded-xl" />
+              ))}
+            </View>
+          ) : (
+            <Text className="px-6 py-6 text-base text-neutral-500 dark:text-neutral-400">
+              {entries.length === 0 ? t('empty') : t('noResults')}
+            </Text>
+          )
         }
         renderItem={({ item }) => <InventoryRow item={item} />}
       />

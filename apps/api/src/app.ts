@@ -21,6 +21,12 @@ app.route('/health', healthRoute)
 app.use('/trpc/*', trpcServer({
   router: appRouter,
   createContext: async (_,c) => createContext(c),
+  // Sin esto los fallos internos (BBDD, migraciones sin aplicar...) no salen en ninguna terminal.
+  onError: ({ error, path }) => {
+    if (error.code === 'INTERNAL_SERVER_ERROR') {
+      console.error(`[trpc] ${path ?? '?'}:`, error.cause ?? error)
+    }
+  },
 }))
 
 //Better Auth

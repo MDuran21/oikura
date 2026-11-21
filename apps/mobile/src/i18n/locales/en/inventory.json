@@ -37,6 +37,27 @@
   "add": {
     "title": "Add",
     "speak": "Speak",
-    "ticket": "Upload receipt"
-  }
+    "ticket": "Upload receipt",
+    "fromProducts": "From my products"
+  },
+  "stock": {
+    "title": "Add to inventory",
+    "searchPlaceholder": "Search your products",
+    "noMatches": "No products with that name.",
+    "emptyHint": "Search for a product and tap it to add it. Here you can adjust quantity, location and expiry before saving.",
+    "quantity": "Quantity",
+    "more": "One more",
+    "less": "One less",
+    "addDate": "Another date",
+    "removeDate": "Remove this date",
+    "total": "Total: {{n}}",
+    "openedInfo": "Once opened, it lasts {{n}} days.",
+    "remove": "Remove",
+    "save": "Save to inventory",
+    "error": "Couldn't save. Please try again.",
+    "quantityAndExpiry": "Quantity and expiry",
+    "datePlaceholder": "dd/mm/yy",
+    "invalidDate": "Invalid date"
+  },
+  "empty": "You have nothing at home yet. Tap + to add products."
 }

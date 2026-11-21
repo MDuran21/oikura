@@ -17,8 +17,13 @@ export const productRouter = router({
           status: product.status,
           storeId: product.storeId,
           defaultLocationId: product.defaultLocationId,
+          category: product.category,
+          shelfLifeDays: product.shelfLifeDays,
+          openedShelfLifeDays: product.openedShelfLifeDays,
+          storeName: store.name,
         })
         .from(product)
+        .innerJoin(store, eq(store.id, product.storeId))
         .where(
           and(
             eq(product.householdId, ctx.household.id),
