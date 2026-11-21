@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
+import { Bell, Mic, Receipt } from 'lucide-react-native';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -11,6 +12,7 @@ import { TabContentPadding } from '@/constants/theme';
 import { Section } from '@/components/section';
 import { StockCard } from '@/components/stock-card';
 import { groupByExpiry } from '@/lib/expiry';
+import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { MOCK_PENDING, MOCK_STOCK, type MockStockItem } from '@/mocks/home';
@@ -50,6 +52,7 @@ export default function Home() {
   const { t } = useTranslation('home');
   const router = useRouter();
   const openTicket = useTicketEntry();
+  const icons = useIconColors();
   const { data: household } = useQuery(trpc.household.getCurrent.queryOptions());
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
 
@@ -67,8 +70,12 @@ export default function Home() {
           <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
             {household?.name ?? t('title')}
           </Text>
-          <Pressable onPress={() => router.push('/notifications')} hitSlop={8}>
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('notifications')}</Text>
+          <Pressable
+            onPress={() => router.push('/notifications')}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('notifications')}>
+            <Bell size={22} color={icons.muted} />
           </Pressable>
         </View>
 
@@ -82,10 +89,10 @@ export default function Home() {
           <GuideCard title={t('emptyInventoryTitle')} text={t('emptyInventoryText')}>
             <View className="flex-row gap-3">
               <View className="flex-1">
-                <ActionButton label={t('speak')} onPress={() => router.push('/voice')} />
+                <ActionButton icon={Mic} label={t('speak')} onPress={() => router.push('/voice')} />
               </View>
               <View className="flex-1">
-                <ActionButton label={t('ticket')} onPress={openTicket} />
+                <ActionButton icon={Receipt} label={t('ticket')} onPress={openTicket} />
               </View>
             </View>
           </GuideCard>

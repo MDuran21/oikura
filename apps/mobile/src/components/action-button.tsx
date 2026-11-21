@@ -1,4 +1,7 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+
+import { useIconColors } from '@/lib/use-icon-colors';
 
 type Props = {
   label: string;
@@ -7,10 +10,12 @@ type Props = {
   disabled?: boolean;
   // compact: botón pequeño que ocupa lo que ocupa su texto, en vez de todo el ancho.
   compact?: boolean;
+  icon?: LucideIcon;
 };
 
 // Botón principal sobrio (blanco y negro) para las pantallas nuevas.
-export function ActionButton({ label, onPress, loading = false, disabled = false, compact = false }: Props) {
+export function ActionButton({ label, onPress, loading = false, disabled = false, compact = false, icon: Icon }: Props) {
+  const colors = useIconColors();
   const inactive = disabled || loading;
 
   return (
@@ -23,9 +28,12 @@ export function ActionButton({ label, onPress, loading = false, disabled = false
       {loading ? (
         <ActivityIndicator />
       ) : (
-        <Text className={`font-semibold text-white dark:text-neutral-900 ${compact ? 'text-sm' : 'text-base'}`}>
-          {label}
-        </Text>
+        <View className="flex-row items-center gap-2">
+          {Icon ? <Icon size={compact ? 16 : 18} color={colors.onButton} /> : null}
+          <Text className={`font-semibold text-white dark:text-neutral-900 ${compact ? 'text-sm' : 'text-base'}`}>
+            {label}
+          </Text>
+        </View>
       )}
     </Pressable>
   );

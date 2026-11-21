@@ -1,0 +1,99 @@
+import { TRPCError } from '@trpc/server'
+import { z } from 'zod'
+
+// Convierte lo que el usuario dicta (ya transcrito a texto en el móvil) en los datos de un producto.
+// Todo el proveedor de IA vive en archivos de esta carpeta.
+
+export type VoiceProduct = {
+  name: string
+  location: string | null
+  shelfLifeDays: number | null
+  openedShelfLifeDays: number | null
+  emoji: string | null
+}
+
+const MODEL = process.env.OPENAI_MODEL ?? 'gpt-5-mini'
+const TIMEOUT_MS = 15000
+
+const PROMPT = `El usuario ha dictado por voz un producto de supermercado para dar de alta en su inventario. El texto puede tener errores de transcripción. Extrae UN producto:
+- "name": nombre limpio del producto, con la primera letra en mayúscula, sin verbos ("añade", "crea"), sin cantidades y sin datos de duración o ubicación.
+- "location": una de las ubicaciones de la lista dada, tal cual está escrita, si el usuario dice dónde se guarda; si no lo dice, cadena vacía.
+- "shelfLifeDays": días que dura sin fecha de caducidad (p. ej. fruta o verdura), si lo dice. Convierte semanas a 7 días y meses a 30. Si no lo dice, 0.
+- "openedShelfLifeDays": días que dura una vez abierto, si lo dice (mismas conversiones). Si no lo dice, 0.
+- "emoji": un único emoji que represente el producto, o cadena vacía si no hay uno razonable.
+No inventes datos que el usuario no haya dicho. Si el texto no menciona ningún producto, devuelve "name" vacío.`
+
+const RESPONSE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['name', 'location', 'shelfLifeDays', 'openedShelfLifeDays', 'emoji'],
+  properties: {
+    name: { type: 'string' },
+    location: { type: 'string' },
+    shelfLifeDays: { type: 'integer' },
+    openedShelfLifeDays: { type: 'integer' },
+    emoji: { type: 'string' },
+  },
+} as const
+
+const resultSchema = z.object({
+  name: z.string(),
+  location: z.string(),
+  shelfLifeDays: z.number(),
+  openedShelfLifeDays: z.number(),
+  emoji: z.string(),
+})
+
+const toDays = (n: number) => (Number.isFinite(n) && n >= 1 && n <= 3650 ? Math.round(n) : null)
+
+export async function parseProductVoice(text: string, locationNames: string[]): Promise<VoiceProduct> {
+  const apiKey = process.env.OPENAI_API_KEY
+  if (!apiKey) {
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI_NOT_CONFIGURED' })
+  }
+
+  let response: Response
+  try {
+    response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [
+          { role: 'system', content: PROMPT },
+          { role: 'user', content: JSON.stringify({ text, locations: locationNames }) },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name: 'voice_product', strict: true, schema: RESPONSE_SCHEMA },
+        },
+      }),
+    })
+  } catch (error) {
+    console.error('Voice AI error', error)
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'VOICE_PARSE_FAILED' })
+  }
+
+  if (!response.ok) {
+    console.error('Voice AI error', response.status, await response.text())
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'VOICE_PARSE_FAILED' })
+  }
+
+  const body = (await response.json()) as { choices?: { message?: { content?: string } }[] }
+  const content = body.choices?.[0]?.message?.content
+  const parsed = resultSchema.safeParse(content ? JSON.parse(content) : null)
+  const name = parsed.success ? parsed.data.name.trim().slice(0, 80) : ''
+  if (!parsed.success || name.length === 0) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'VOICE_PARSE_FAILED' })
+  }
+
+  const data = parsed.data
+  return {
+    name,
+    location: data.location.trim() || null,
+    shelfLifeDays: toDays(data.shelfLifeDays),
+    openedShelfLifeDays: toDays(data.openedShelfLifeDays),
+    emoji: data.emoji.trim() || null,
+  }
+}

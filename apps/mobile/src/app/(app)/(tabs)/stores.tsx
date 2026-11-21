@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { HelpButton } from '@/components/help-button';
+import { PlusButton } from '@/components/plus-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PromptDialog } from '@/components/prompt-dialog';
 import { Screen } from '@/components/screen';
@@ -65,14 +66,7 @@ export default function Stores() {
                 <HelpButton label={t('howItWorks')} onPress={() => setHelpOpen((o) => !o)} />
               </View>
               {stores ? (
-                <Pressable
-                  onPress={() => router.push('/create-store')}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('newStore')}
-                  className="h-9 w-9 items-center justify-center rounded-full bg-neutral-900 dark:bg-white">
-                  <Text className="text-xl leading-6 text-white dark:text-neutral-900">+</Text>
-                </Pressable>
+                <PlusButton label={t('newStore')} onPress={() => router.push('/create-store')} />
               ) : null}
             </View>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('storesSubtitle')}</Text>
@@ -99,9 +93,9 @@ export default function Stores() {
               setSelected(item);
               setMode('menu');
             }}
-            className="flex-row items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            className="gap-0.5 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
             <Text className="text-base font-medium text-black dark:text-white">{item.name}</Text>
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('productCount', { n: item.products })}</Text>
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('productCount', { count: item.products })}</Text>
           </Pressable>
         )}
       />

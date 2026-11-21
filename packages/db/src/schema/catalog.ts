@@ -46,10 +46,15 @@ export const product = pgTable(
       onDelete: 'no action',
     }),
     name: text('name').notNull(),
+    // Un emoji que identifica el producto (propuesto por la IA o elegido a mano). Opcional.
+    emoji: text('emoji'),
     category: productCategory('category').default('food').notNull(),
     status: productStatus('status').default('draft').notNull(),
     origin: productOrigin('origin').default('manual').notNull(),
     level: stockLevel('level'),
+    // Opcionales: duración estimada si el producto no trae fecha, y días que dura una vez abierto.
+    shelfLifeDays: integer('shelf_life_days'),
+    openedShelfLifeDays: integer('opened_shelf_life_days'),
     onList: boolean('on_list').default(false).notNull(),
     listQuantity: integer('list_quantity').default(1).notNull(),
     inCart: boolean('in_cart').default(false).notNull(),

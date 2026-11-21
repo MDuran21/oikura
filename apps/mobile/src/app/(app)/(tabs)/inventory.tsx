@@ -1,10 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowUpDown, Mic, Receipt, Search, SlidersHorizontal } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
 import { ExpiryPill } from '@/components/expiry-pill';
+import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
 import { TabContentPadding } from '@/constants/theme';
 import { Sheet } from '@/components/sheet';
@@ -19,6 +21,7 @@ import {
   type SortKey,
   type StateFilter,
 } from '@/lib/inventory-view';
+import { useIconColors } from '@/lib/use-icon-colors';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { MOCK_STOCK } from '@/mocks/home';
 
@@ -41,6 +44,7 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
 
 export default function Inventory() {
   const { t } = useTranslation('inventory');
+  const icons = useIconColors();
   const router = useRouter();
   const openTicket = useTicketEntry();
   const { expiry: expiryParam } = useLocalSearchParams<{ expiry?: string }>();
@@ -94,38 +98,44 @@ export default function Inventory() {
       <View className="gap-3 px-6 pb-3 pt-4">
         <View className="flex-row items-center justify-between">
           <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
-          <Pressable
-            onPress={() => setSheet('add')}
-            hitSlop={8}
-            className="h-9 w-9 items-center justify-center rounded-full bg-neutral-900 dark:bg-white">
-            <Text className="text-xl leading-6 text-white dark:text-neutral-900">+</Text>
-          </Pressable>
+          <PlusButton label={t('add.title')} onPress={() => setSheet('add')} />
         </View>
 
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('search')}
-          placeholderTextColor="#9ca3af"
-          autoCorrect={false}
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-        />
+        <View className="justify-center">
+          <View className="absolute left-3 z-10">
+            <Search size={18} color={icons.muted} />
+          </View>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('search')}
+            placeholderTextColor="#9ca3af"
+            autoCorrect={false}
+            className="rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+          />
+        </View>
 
         <View className="flex-row gap-2">
           <Pressable
             onPress={() => setSheet('sort')}
             className="flex-1 rounded-lg bg-neutral-100 px-3 py-2.5 dark:bg-neutral-800">
-            <Text numberOfLines={1} className="text-sm text-black dark:text-white">
-              {t('sort.label')}: {t(`sort.${sort}`)}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <ArrowUpDown size={16} color={icons.strong} />
+              <Text numberOfLines={1} className="flex-1 text-sm text-black dark:text-white">
+                {t('sort.label')}: {t(`sort.${sort}`)}
+              </Text>
+            </View>
           </Pressable>
           <Pressable
             onPress={() => setSheet('filters')}
             className="flex-1 rounded-lg bg-neutral-100 px-3 py-2.5 dark:bg-neutral-800">
-            <Text numberOfLines={1} className="text-sm text-black dark:text-white">
-              {t('filters.button')}
-              {activeCount > 0 ? ` (${activeCount})` : ''}
-            </Text>
+            <View className="flex-row items-center gap-2">
+              <SlidersHorizontal size={16} color={icons.strong} />
+              <Text numberOfLines={1} className="flex-1 text-sm text-black dark:text-white">
+                {t('filters.button')}
+                {activeCount > 0 ? ` (${activeCount})` : ''}
+              </Text>
+            </View>
           </Pressable>
         </View>
 
@@ -243,12 +253,14 @@ export default function Inventory() {
         <View className="gap-2">
           <Pressable
             onPress={() => goTo(() => router.push('/voice'))}
-            className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            <Mic size={20} color={icons.strong} />
             <Text className="text-base text-black dark:text-white">{t('add.speak')}</Text>
           </Pressable>
           <Pressable
             onPress={() => goTo(openTicket)}
-            className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            <Receipt size={20} color={icons.strong} />
             <Text className="text-base text-black dark:text-white">{t('add.ticket')}</Text>
           </Pressable>
         </View>
