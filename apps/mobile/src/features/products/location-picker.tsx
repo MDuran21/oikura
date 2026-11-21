@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Chip } from '@/components/chip';
+import { Skeleton } from '@/components/skeleton';
 
 type Props = {
-  locations: { id: string; name: string }[];
+  // undefined mientras cargan las ubicaciones.
+  locations: { id: string; name: string }[] | undefined;
   value: string | null;
   onChange: (id: string) => void;
 };
@@ -17,9 +19,11 @@ export function LocationPicker({ locations, value, onChange }: Props) {
     <View className="gap-2">
       <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('locationLabel')}</Text>
       <View className="flex-row flex-wrap gap-2">
-        {locations.map((l) => (
-          <Chip key={l.id} size="md" label={l.name} selected={l.id === value} onPress={() => onChange(l.id)} />
-        ))}
+        {locations
+          ? locations.map((l) => (
+              <Chip key={l.id} size="md" label={l.name} selected={l.id === value} onPress={() => onChange(l.id)} />
+            ))
+          : [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-24 rounded-full" />)}
       </View>
     </View>
   );

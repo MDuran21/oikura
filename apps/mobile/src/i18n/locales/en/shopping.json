@@ -16,7 +16,6 @@
   "storeProducts": "Products",
   "noProducts": "This basket doesn't have any products yet.",
   "deleteStore": "Delete basket",
-  "deleteBlocked": "It can't be deleted while it has products.",
   "deleteTitle": "Delete this basket?",
   "deleteMessage": "\"{{name}}\" will be deleted. This action cannot be undone.",
   "delete": "Delete",

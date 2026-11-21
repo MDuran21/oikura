@@ -16,7 +16,6 @@
   "storeProducts": "Productos",
   "noProducts": "Esta cesta aún no tiene productos.",
   "deleteStore": "Eliminar cesta",
-  "deleteBlocked": "No se puede eliminar mientras tenga productos.",
   "deleteTitle": "¿Eliminar esta cesta?",
   "deleteMessage": "Se eliminará «{{name}}». Esta acción no se puede deshacer.",
   "delete": "Eliminar",

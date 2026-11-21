@@ -8,6 +8,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ActionButton } from '@/components/action-button';
 import { ExpiryHints } from '@/components/expiry-hints';
 import { Screen } from '@/components/screen';
+import { Skeleton } from '@/components/skeleton';
 import { TabContentPadding } from '@/constants/theme';
 import { Section } from '@/components/section';
 import { StockCard } from '@/components/stock-card';
@@ -15,6 +16,7 @@ import { groupByExpiry } from '@/lib/expiry';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
+import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { MOCK_PENDING, MOCK_STOCK, type MockStockItem } from '@/mocks/home';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
@@ -67,9 +69,13 @@ export default function Home() {
     <Screen withBottomInset={false}>
       <ScrollView contentContainerStyle={{ gap: 28, paddingBottom: TabContentPadding }}>
         <View className="flex-row items-center justify-between px-6 pt-4">
-          <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
-            {household?.name ?? t('title')}
-          </Text>
+          {household === undefined ? (
+            <Skeleton className="h-8 w-44 rounded-lg" />
+          ) : (
+            <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
+              {household?.name ?? t('title')}
+            </Text>
+          )}
           <Pressable
             onPress={() => router.push('/notifications')}
             hitSlop={8}
@@ -120,6 +126,14 @@ export default function Home() {
             ) : (
               <Text className="px-6 text-base text-neutral-500 dark:text-neutral-400">{t('nothingSoon')}</Text>
             )}
+          </Section>
+        ) : null}
+
+        {stores === undefined ? (
+          <Section title={t('shopping')}>
+            <View className="px-6">
+              <StoreRowsSkeleton rows={2} />
+            </View>
           </Section>
         ) : null}
 

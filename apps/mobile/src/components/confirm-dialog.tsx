@@ -9,6 +9,8 @@ type Props = {
   onConfirm: () => void;
   onCancel: () => void;
   loading?: boolean;
+  // Error de la acción (ya traducido). Se enseña en rojo bajo el mensaje y el diálogo sigue abierto.
+  errorText?: string | null;
   // danger: botón rojo (eliminar, cerrar sesión). default: botón blanco, para confirmar cosas importantes.
   tone?: 'danger' | 'default';
 };
@@ -24,6 +26,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   loading = false,
+  errorText = null,
   tone = 'danger',
 }: Props) {
   const danger = tone === 'danger';
@@ -34,6 +37,7 @@ export function ConfirmDialog({
         <View className="w-full gap-4 rounded-2xl bg-white p-6 dark:bg-neutral-900">
           <Text className="text-xl font-bold text-black dark:text-white">{title}</Text>
           <Text className="text-base text-neutral-600 dark:text-neutral-300">{message}</Text>
+          {errorText ? <Text className="text-sm text-red-600">{errorText}</Text> : null}
           <View className="flex-row gap-3">
             <Pressable
               onPress={onCancel}

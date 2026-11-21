@@ -90,7 +90,7 @@ export default function CreateProduct() {
               onEmojiChange={form.setEmoji}
             />
             <CategoryPicker value={form.category} onChange={form.chooseCategory} />
-            <LocationPicker locations={locations ?? []} value={form.locationId} onChange={form.setLocationId} />
+            <LocationPicker locations={locations} value={form.locationId} onChange={form.setLocationId} />
             <DurationFields
               category={form.category}
               shelfLife={form.shelfLife}

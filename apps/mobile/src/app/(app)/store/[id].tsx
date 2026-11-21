@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { Skeleton } from '@/components/skeleton';
 import { Sheet } from '@/components/sheet';
 import { ActionButton } from '@/components/action-button';
 import { useIconColors } from '@/lib/use-icon-colors';
@@ -29,17 +30,25 @@ export default function StoreDetail() {
       <ScrollView contentContainerStyle={{ gap: 24, padding: 24 }}>
         <View className="gap-3">
           <View className="flex-row items-center justify-between gap-4">
-            <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
-              {store?.name ?? ''}
-            </Text>
+            {store ? (
+              <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
+                {store.name}
+              </Text>
+            ) : (
+              <Skeleton className="h-8 w-48 rounded-lg" />
+            )}
             <Pressable onPress={() => router.back()} hitSlop={8}>
               <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
             </Pressable>
           </View>
           <View className="flex-row items-center justify-between gap-4">
-            <Text className="text-base text-neutral-500 dark:text-neutral-400">
-              {store ? t('productCount', { count: store.productCount }) : ''}
-            </Text>
+            {store ? (
+              <Text className="text-base text-neutral-500 dark:text-neutral-400">
+                {t('productCount', { count: store.productCount })}
+              </Text>
+            ) : (
+              <Skeleton className="h-5 w-32 rounded-lg" />
+            )}
             <ActionButton compact label={t('createProduct')} onPress={() => setCreating(true)} />
           </View>
         </View>
@@ -59,7 +68,13 @@ export default function StoreDetail() {
             </View>
           ) : products ? (
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('noProducts')}</Text>
-          ) : null}
+          ) : (
+            <View className="gap-2">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-12 rounded-xl" />
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
 
