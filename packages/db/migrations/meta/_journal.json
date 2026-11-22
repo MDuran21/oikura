@@ -29,6 +29,13 @@
       "when": 1795309344714,
       "tag": "0003_absent_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795311200807,
+      "tag": "0004_freezing_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }

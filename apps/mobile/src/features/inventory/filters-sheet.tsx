@@ -7,7 +7,7 @@ import { ChipScroller } from '@/components/chip-scroller';
 import { Sheet } from '@/components/sheet';
 import type { ExpiryFilter, Filters, StateFilter } from '@/lib/inventory-view';
 
-const STATES: StateFilter[] = ['opened', 'frozen', 'draft'];
+const STATES: StateFilter[] = ['opened', 'frozen'];
 const EXPIRIES: ExpiryFilter[] = ['expired', 'soon', 'noDate'];
 
 // `scroll`: las opciones van en una sola fila deslizable (las ubicaciones), en vez de en varias líneas.

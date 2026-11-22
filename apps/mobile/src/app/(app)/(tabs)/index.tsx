@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Bell, Mic, Receipt } from 'lucide-react-native';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -17,18 +17,22 @@ import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
+import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
 import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
 import { useStockEntries, type StockEntry } from '@/features/inventory/use-stock-entries';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
 
-function Carousel({ entries }: { entries: { item: StockEntry }[] }) {
+function Carousel({ entries, onSelect }: { entries: { item: StockEntry }[]; onSelect: (item: StockEntry) => void }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={CAROUSEL_STYLE}>
       {entries.map(({ item }) => (
         <StockCard
           key={item.id}
           name={item.name}
+          emoji={item.emoji}
+          quantity={item.quantity}
+          onPress={() => onSelect(item)}
           locationName={item.locationName}
           opened={item.status === 'opened'}
           expiresAt={item.expiresAt}
@@ -60,6 +64,7 @@ export default function Home() {
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
 
   const entries = useStockEntries();
+  const [selected, setSelected] = useState<StockEntry | null>(null);
   const { expired, upcoming } = useMemo(() => groupByExpiry(entries ?? []), [entries]);
   const drafts = entries?.filter((e) => e.status === 'draft').length ?? 0;
   const withoutExpiry = entries?.filter((e) => e.needsDate).length ?? 0;
@@ -124,7 +129,7 @@ export default function Home() {
 
         {hasInventory && expired.length > 0 ? (
           <Section title={t('expired')}>
-            <Carousel entries={expired} />
+            <Carousel entries={expired} onSelect={setSelected} />
           </Section>
         ) : null}
 
@@ -134,7 +139,7 @@ export default function Home() {
             actionLabel={t('seeAll')}
             onAction={() => router.push({ pathname: '/inventory', params: { expiry: 'soon' } })}>
             {upcoming.length > 0 ? (
-              <Carousel entries={upcoming} />
+              <Carousel entries={upcoming} onSelect={setSelected} />
             ) : (
               <Text className="px-6 text-base text-neutral-500 dark:text-neutral-400">{t('nothingSoon')}</Text>
             )}
@@ -184,6 +189,16 @@ export default function Home() {
           </Section>
         ) : null}
       </ScrollView>
+
+      <StockActionsSheet
+        entry={selected}
+        onClose={() => setSelected(null)}
+        onView={() => {
+          const id = selected?.id;
+          setSelected(null);
+          if (id) router.push({ pathname: '/stock/[id]', params: { id } });
+        }}
+      />
     </Screen>
   );
 }

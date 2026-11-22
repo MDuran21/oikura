@@ -1,0 +1,1 @@
+ALTER TABLE "stock_item" ADD COLUMN "frozen_at" timestamp;

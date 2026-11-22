@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { daysUntil, expiryTone, type ExpiryTone } from '@/lib/expiry';
 
 const TONE_STYLES: Record<ExpiryTone, { box: string; text: string }> = {
-  expired: { box: 'bg-red-600', text: 'text-white' },
+  expired: { box: 'bg-red-200 dark:bg-red-900', text: 'text-red-800 dark:text-red-100' },
   urgent: { box: 'bg-red-100 dark:bg-red-950', text: 'text-red-700 dark:text-red-300' },
   soon: { box: 'bg-amber-100 dark:bg-amber-950', text: 'text-amber-700 dark:text-amber-300' },
   ok: { box: 'bg-green-100 dark:bg-green-950', text: 'text-green-700 dark:text-green-300' },
@@ -43,7 +43,9 @@ export function ExpiryPill({ expiresAt, frozenAt }: Props) {
 
   return (
     <View className={`self-start rounded-full px-2.5 py-1 ${styles.box}`}>
-      <Text className={`text-xs font-medium ${styles.text}`}>{label}</Text>
+      <Text numberOfLines={1} className={`text-xs font-medium ${styles.text}`}>
+        {label}
+      </Text>
     </View>
   );
 }

@@ -85,5 +85,6 @@
   "listToConfirm": "To confirm",
   "listsSubtitle": "What you need to buy at each supermarket.",
   "listsHelpTitle": "How do the lists work?",
-  "listsHelpText": "Each basket has its own shopping list: what you run out of or write down by hand. The status tells you where it is. Writing down: you keep adding things for next time. Shopping: you are in the store putting products in the cart. To sort out: you have bought and still need to confirm the products with their expiry dates."
+  "listsHelpText": "Each basket has its own shopping list: what you run out of or write down by hand. The status tells you where it is. Writing down: you keep adding things for next time. Shopping: you are in the store putting products in the cart. To sort out: you have bought and still need to confirm the products with their expiry dates.",
+  "storeOptions": "Basket options"
 }

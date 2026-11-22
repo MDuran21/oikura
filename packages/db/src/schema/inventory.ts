@@ -39,6 +39,8 @@ export const stockItem = pgTable(
     expiresOn: date('expires_on', { mode: 'string' }),
     purchasedAt: timestamp('purchased_at'),
     openedAt: timestamp('opened_at'),
+    // Desde cuándo está congelado. Mientras lo esté, la caducidad no corre.
+    frozenAt: timestamp('frozen_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()

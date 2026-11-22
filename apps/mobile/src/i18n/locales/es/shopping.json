@@ -85,5 +85,6 @@
   "listToConfirm": "Por confirmar",
   "listsSubtitle": "Lo que tienes que comprar en cada supermercado.",
   "listsHelpTitle": "¿Cómo funcionan las listas?",
-  "listsHelpText": "Cada cesta tiene su propia lista de la compra: lo que se te acaba o apuntas a mano. El estado te dice en qué punto está. Apuntando: vas añadiendo cosas para la próxima vez. Comprando: estás en la tienda metiendo productos en el carro. Por ordenar: ya has comprado y falta confirmar los productos con sus caducidades."
+  "listsHelpText": "Cada cesta tiene su propia lista de la compra: lo que se te acaba o apuntas a mano. El estado te dice en qué punto está. Apuntando: vas añadiendo cosas para la próxima vez. Comprando: estás en la tienda metiendo productos en el carro. Por ordenar: ya has comprado y falta confirmar los productos con sus caducidades.",
+  "storeOptions": "Opciones de la cesta"
 }

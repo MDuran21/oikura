@@ -1,4 +1,5 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
@@ -15,14 +16,19 @@ import { InventoryToolbar } from '@/features/inventory/inventory-toolbar';
 import { SortSheet } from '@/features/inventory/sort-sheet';
 import { useInventoryView } from '@/features/inventory/use-inventory-view';
 import { useStockEntries } from '@/features/inventory/use-stock-entries';
+import { trpc } from '@/lib/trpc';
 
 type SheetName = 'sort' | 'filters' | 'add' | null;
 
 export default function Inventory() {
   const { t } = useTranslation('inventory');
   const { expiry, saved, savedAt } = useLocalSearchParams<{ expiry?: string; saved?: string; savedAt?: string }>();
+  const router = useRouter();
   const entries = useStockEntries();
   const view = useInventoryView(entries ?? [], expiry);
+  // Los filtros ofrecen todas las ubicaciones y cestas que existen, no solo las que ya tienen algo.
+  const { data: locations } = useQuery(trpc.location.list.queryOptions());
+  const { data: stores } = useQuery(trpc.store.list.queryOptions());
   const [sheet, setSheet] = useState<SheetName>(null);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
@@ -71,15 +77,17 @@ export default function Inventory() {
             </Text>
           )
         }
-        renderItem={({ item }) => <InventoryRow item={item} />}
+        renderItem={({ item }) => (
+          <InventoryRow item={item} onPress={() => router.push({ pathname: '/stock/[id]', params: { id: item.id } })} />
+        )}
       />
 
       <SortSheet visible={sheet === 'sort'} value={view.sort} onSelect={view.setSort} onClose={closeSheet} />
       <FiltersSheet
         visible={sheet === 'filters'}
         filters={view.filters}
-        locationOptions={view.locationOptions}
-        storeOptions={view.storeOptions}
+        locationOptions={(locations ?? []).map((l) => l.name)}
+        storeOptions={(stores ?? []).map((s) => s.name)}
         activeCount={view.activeCount}
         onToggle={view.toggleFilter}
         onClear={view.clearFilters}

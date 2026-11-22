@@ -4,6 +4,7 @@ import { normalizeText } from '@/lib/text';
 // Lo mínimo que necesita la vista de inventario de cada producto en casa.
 export type InventoryEntry = {
   name: string;
+  emoji?: string | null;
   quantity?: number;
   locationName: string;
   storeName: string;

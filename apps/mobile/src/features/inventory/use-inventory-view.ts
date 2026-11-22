@@ -12,8 +12,6 @@ import {
 
 export type ActiveFilter = { group: keyof Filters; value: string };
 
-const unique = (values: string[]) => Array.from(new Set(values)).sort((a, b) => a.localeCompare(b, 'es'));
-
 // Búsqueda, orden y filtros sobre la lista de productos en casa.
 // `initialExpiry === 'soon'` abre la vista ya filtrada por lo que caduca pronto (el "Ver todos" de Inicio).
 export function useInventoryView<T extends InventoryEntry>(entries: T[], initialExpiry?: string) {
@@ -25,8 +23,6 @@ export function useInventoryView<T extends InventoryEntry>(entries: T[], initial
     if (initialExpiry === 'soon') setFilters({ ...EMPTY_FILTERS, expiry: ['soon'] });
   }, [initialExpiry]);
 
-  const locationOptions = useMemo(() => unique(entries.map((e) => e.locationName)), [entries]);
-  const storeOptions = useMemo(() => unique(entries.map((e) => e.storeName)), [entries]);
   const items = useMemo(() => applyInventoryView(entries, { query, filters, sort }), [entries, query, filters, sort]);
 
   const activeFilters: ActiveFilter[] = (Object.keys(filters) as (keyof Filters)[]).flatMap((group) =>
@@ -46,8 +42,6 @@ export function useInventoryView<T extends InventoryEntry>(entries: T[], initial
     filters,
     activeFilters,
     activeCount: countActiveFilters(filters),
-    locationOptions,
-    storeOptions,
     toggleFilter,
     clearFilters: () => setFilters(EMPTY_FILTERS),
   };

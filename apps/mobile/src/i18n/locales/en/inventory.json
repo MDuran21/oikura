@@ -63,5 +63,31 @@
     "savedOne": "\"{{name}}\" added to inventory",
     "savedMany": "{{names}} added to inventory"
   },
-  "empty": "You have nothing at home yet. Tap + to add products."
+  "empty": "You have nothing at home yet. Tap + to add products.",
+  "actions": {
+    "consume": "Consume",
+    "open": "Open",
+    "freeze": "Freeze",
+    "discard": "Delete",
+    "view": "View in inventory",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "howMany": "How many?",
+    "consumeHelp": "They are taken from this batch. Any you have with another date are left alone.",
+    "openHelp": "The units you open are split from the rest of the batch and count as opened.",
+    "openUntil": "Once opened it lasts {{n}} days, so it will expire on {{date}}.",
+    "openKeepsDate": "It keeps its expiry date: {{date}}.",
+    "freezeHelp": "Freezing pauses expiry: it goes into the freezer and stops counting days while it stays frozen.",
+    "error": "Couldn't do that. Please try again."
+  },
+  "detail": {
+    "store": "Basket",
+    "location": "Location",
+    "quantity": "Quantity",
+    "expiry": "Expiry",
+    "state": "Status",
+    "actions": "Actions",
+    "noDate": "No date",
+    "notFound": "This product is no longer at home."
+  }
 }

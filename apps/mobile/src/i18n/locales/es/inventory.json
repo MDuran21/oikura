@@ -63,5 +63,31 @@
     "savedOne": "«{{name}}» añadido al inventario",
     "savedMany": "{{names}} añadidos al inventario"
   },
-  "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos."
+  "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos.",
+  "actions": {
+    "consume": "Consumir",
+    "open": "Abrir",
+    "freeze": "Congelar",
+    "discard": "Eliminar",
+    "view": "Ver en el inventario",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "howMany": "¿Cuántas?",
+    "consumeHelp": "Se restan de esta tanda. Las que tengas con otra fecha no se tocan.",
+    "openHelp": "Las unidades que abras se separan del resto de la tanda y pasan a contar como abiertas.",
+    "openUntil": "Una vez abierto dura {{n}} días, así que caducará el {{date}}.",
+    "openKeepsDate": "Conserva su fecha de caducidad: {{date}}.",
+    "freezeHelp": "Congelar pausa la caducidad: se guarda en el congelador y deja de contar los días mientras siga congelado.",
+    "error": "No se ha podido hacer. Inténtalo de nuevo."
+  },
+  "detail": {
+    "store": "Cesta",
+    "location": "Ubicación",
+    "quantity": "Cantidad",
+    "expiry": "Caducidad",
+    "state": "Estado",
+    "actions": "Acciones",
+    "noDate": "Sin fecha",
+    "notFound": "Este producto ya no está en casa."
+  }
 }

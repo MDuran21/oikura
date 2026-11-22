@@ -1,6 +1,7 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, eq, inArray, location, product, stockItem, store } from '@oikura/db'
+import { and, asc, eq, inArray, location, product, stockItem, store } from '@oikura/db'
+import type { AppContext } from '../context'
 import { householdProcedure, router } from '../init'
 
 export const stockRouter = router({
@@ -12,8 +13,10 @@ export const stockRouter = router({
         name: product.name,
         emoji: product.emoji,
         category: product.category,
+        openedShelfLifeDays: product.openedShelfLifeDays,
         quantity: stockItem.quantity,
         state: stockItem.state,
+        frozenAt: stockItem.frozenAt,
         expiresOn: stockItem.expiresOn,
         createdAt: stockItem.createdAt,
         locationName: location.name,
@@ -108,4 +111,167 @@ export const stockRouter = router({
 
       return { saved: input.items.length }
     }),
+
+  // Consume unidades de una tanda concreta. Si se acaban todas, la tanda deja de contar.
+  consume: householdProcedure
+    .input(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        assertQuantity(row.quantity, input.quantity)
+        if (input.quantity === row.quantity) {
+          await tx.update(stockItem).set({ state: 'consumed' }).where(eq(stockItem.id, row.id))
+        } else {
+          await tx
+            .update(stockItem)
+            .set({ quantity: row.quantity - input.quantity })
+            .where(eq(stockItem.id, row.id))
+        }
+      })
+    }),
+
+  // Tira una tanda entera (lo caducado, normalmente).
+  discard: householdProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        await tx.update(stockItem).set({ state: 'expired' }).where(eq(stockItem.id, row.id))
+      })
+    }),
+
+  // Abre unidades de una tanda. Las abiertas se separan en su propia tanda, con su caducidad
+  // nueva si el producto dura menos una vez abierto (la calcula la app y llega ya hecha).
+  open: householdProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        quantity: z.number().int().min(1).max(99),
+        expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        assertQuantity(row.quantity, input.quantity)
+        assertFood(row.category)
+        if (row.state === 'opened') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_ALREADY_OPENED' })
+        }
+        const targetId = await takeUnits(tx, row, input.quantity)
+        await tx
+          .update(stockItem)
+          .set({
+            state: 'opened',
+            openedAt: new Date(),
+            ...(input.expiresOn ? { expiresOn: input.expiresOn } : {}),
+          })
+          .where(eq(stockItem.id, targetId))
+      })
+    }),
+
+  // Congela unidades de una tanda: pasan al congelador (si el hogar tiene uno) y dejan de
+  // contar días para caducar mientras estén congeladas.
+  freeze: householdProcedure
+    .input(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        assertQuantity(row.quantity, input.quantity)
+        assertFood(row.category)
+        if (row.frozenAt) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_ALREADY_FROZEN' })
+        }
+
+        const [freezer] = await tx
+          .select({ id: location.id })
+          .from(location)
+          .where(and(eq(location.householdId, ctx.household.id), eq(location.kind, 'freezer')))
+          .orderBy(asc(location.createdAt))
+          .limit(1)
+
+        const targetId = await takeUnits(tx, row, input.quantity)
+        await tx
+          .update(stockItem)
+          .set({ frozenAt: new Date(), ...(freezer ? { locationId: freezer.id } : {}) })
+          .where(eq(stockItem.id, targetId))
+      })
+    }),
 })
+
+type Tx = Parameters<Parameters<AppContext['db']['transaction']>[0]>[0]
+
+// Una tanda del hogar que sigue en casa (no consumida ni tirada).
+async function findRow(tx: Tx, householdId: string, id: string) {
+  const [row] = await tx
+    .select({
+      id: stockItem.id,
+      householdId: stockItem.householdId,
+      productId: stockItem.productId,
+      locationId: stockItem.locationId,
+      state: stockItem.state,
+      quantity: stockItem.quantity,
+      expiresOn: stockItem.expiresOn,
+      purchasedAt: stockItem.purchasedAt,
+      openedAt: stockItem.openedAt,
+      frozenAt: stockItem.frozenAt,
+      category: product.category,
+    })
+    .from(stockItem)
+    .innerJoin(product, eq(product.id, stockItem.productId))
+    .where(
+      and(
+        eq(stockItem.id, id),
+        eq(stockItem.householdId, householdId),
+        inArray(stockItem.state, ['draft', 'active', 'opened']),
+      ),
+    )
+    .limit(1)
+  if (!row) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'STOCK_NOT_FOUND' })
+  }
+  return row
+}
+
+function assertQuantity(available: number, wanted: number) {
+  if (wanted > available) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_QUANTITY_TOO_HIGH' })
+  }
+}
+
+function assertFood(category: 'food' | 'non_food') {
+  if (category !== 'food') {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_NOT_FOOD' })
+  }
+}
+
+// Separa `quantity` unidades de la tanda para tratarlas aparte: si son todas, es la propia
+// tanda; si son menos, la tanda se queda con el resto y las separadas pasan a una fila nueva
+// igual que la original. Devuelve el id de la fila que tiene las unidades separadas.
+async function takeUnits(tx: Tx, row: Awaited<ReturnType<typeof findRow>>, quantity: number) {
+  if (quantity === row.quantity) return row.id
+
+  await tx
+    .update(stockItem)
+    .set({ quantity: row.quantity - quantity })
+    .where(eq(stockItem.id, row.id))
+
+  const [created] = await tx
+    .insert(stockItem)
+    .values({
+      householdId: row.householdId,
+      productId: row.productId,
+      locationId: row.locationId,
+      state: row.state,
+      quantity,
+      expiresOn: row.expiresOn,
+      purchasedAt: row.purchasedAt,
+      openedAt: row.openedAt,
+      frozenAt: row.frozenAt,
+    })
+    .returning({ id: stockItem.id })
+  if (!created) {
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'STOCK_SPLIT_FAILED' })
+  }
+  return created.id
+}

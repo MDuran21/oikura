@@ -1,15 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { ExpiryPill } from '@/components/expiry-pill';
 import { daysUntil } from '@/lib/expiry';
 import type { InventoryEntry } from '@/lib/inventory-view';
 
-export function InventoryRow({ item }: { item: InventoryEntry }) {
+export function InventoryRow({ item, onPress }: { item: InventoryEntry; onPress?: () => void }) {
   const { t } = useTranslation('inventory');
 
   return (
-    <View className="flex-row items-center justify-between gap-3 px-6 py-3">
+    <Pressable onPress={onPress} className="flex-row items-center justify-between gap-3 px-6 py-3">
+      <Text className="w-8 text-center text-2xl">{item.emoji ?? '•'}</Text>
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={1} className="text-base text-black dark:text-white">
           {item.name}
@@ -22,6 +23,6 @@ export function InventoryRow({ item }: { item: InventoryEntry }) {
         </Text>
       </View>
       <ExpiryPill expiresAt={item.expiresAt} frozenAt={item.frozenAt} />
-    </View>
+    </Pressable>
   );
 }

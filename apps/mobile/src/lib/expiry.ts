@@ -8,11 +8,24 @@ export const MAX_CAROUSEL_ITEMS = 10;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** Una fecha como AAAA-MM-DD (local), que es lo que guarda el servidor. */
+export const toIsoDate = (date: Date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
 /** Fecha (local) dentro de N días, también como AAAA-MM-DD que es lo que guarda el servidor. */
 export function dateInDays(days: number): { date: Date; iso: string } {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return { date, iso: `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` };
+  return { date, iso: toIsoDate(date) };
+}
+
+/**
+ * Caducidad que tendrá al abrirlo: hoy más los días que dura abierto, pero nunca más tarde
+ * que la fecha que ya tenía. Sin duración tras abrir, se queda como estaba.
+ */
+export function expiryAfterOpening(expiresAt: Date | null, openedDays: number | null): Date | null {
+  if (openedDays === null) return expiresAt;
+  const afterOpening = dateInDays(openedDays).date;
+  return expiresAt && expiresAt < afterOpening ? expiresAt : afterOpening;
 }
 
 export type ExpiryTone = 'expired' | 'urgent' | 'soon' | 'ok' | 'frozen';
