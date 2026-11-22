@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, isNull, listItem, product, productAlias, store } from '@oikura/db'
+import { and, asc, eq, inArray, isNull, listItem, product, productAlias, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
 import type { AppContext } from '../context'
@@ -114,13 +114,19 @@ export const listRouter = router({
       }
 
       if (rows.length > 0) await ctx.db.insert(listItem).values(rows)
+
+      // Lo que ya está apuntado deja de ser sugerencia.
+      const identified = rows.map((r) => r.productId).filter((id): id is string => !!id)
+      if (identified.length > 0) {
+        await ctx.db.update(product).set({ suggestedAt: null }).where(inArray(product.id, identified))
+      }
       return { added: rows.length }
     }),
 
   // Apunta un molde que ya existe. Si ya había una línea con ese nombre escrita a mano,
   // se identifica en vez de duplicarla.
   addExisting: householdProcedure
-    .input(z.object({ productId: z.string().uuid() }))
+    .input(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(100).optional() }))
     .mutation(async ({ ctx, input }) => {
       const [found] = await ctx.db
         .select({ id: product.id, storeId: product.storeId, name: product.name })
@@ -130,6 +136,9 @@ export const listRouter = router({
       if (!found) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
       }
+
+      // Al apuntarlo deja de ser sugerencia, esté o no ya en la lista.
+      await ctx.db.update(product).set({ suggestedAt: null }).where(eq(product.id, found.id))
 
       const normalized = normalizeName(found.name)
       const [sameName] = await ctx.db
@@ -147,7 +156,11 @@ export const listRouter = router({
       if (sameName) {
         await ctx.db
           .update(listItem)
-          .set({ productId: found.id, name: found.name })
+          .set({
+            productId: found.id,
+            name: found.name,
+            ...(input.quantity ? { quantity: input.quantity } : {}),
+          })
           .where(eq(listItem.id, sameName.id))
         return
       }
@@ -165,11 +178,12 @@ export const listRouter = router({
         productId: found.id,
         name: found.name,
         normalizedName: normalized,
+        quantity: input.quantity ?? 1,
       })
     }),
 
   setQuantity: householdProcedure
-    .input(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .input(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(100) }))
     .mutation(async ({ ctx, input }) => {
       await assertActiveLine(ctx, input.id)
       await ctx.db

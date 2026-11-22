@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { trpc } from '@/lib/trpc';
 
@@ -9,18 +10,42 @@ export function useShoppingList(storeId: string) {
 
   const list = useQuery(trpc.list.get.queryOptions({ storeId }));
   const catalog = useQuery(trpc.product.list.queryOptions({ storeId }));
+  const suggestionList = useQuery(trpc.suggestion.list.queryOptions({ storeId }));
+  // Al decidir una sugerencia desaparece al momento, sin esperar al servidor.
+  const [decided, setDecided] = useState<string[]>([]);
 
   // Tras cambiar la lista hay que refrescar también los contadores de las pestañas.
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: listKey }),
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
     ]);
 
   const add = useMutation(trpc.list.add.mutationOptions({ onSuccess: refresh }));
   const addExisting = useMutation(trpc.list.addExisting.mutationOptions({ onSuccess: refresh }));
-  const setQuantity = useMutation(trpc.list.setQuantity.mutationOptions({ onSuccess: refresh }));
+  const dismiss = useMutation(trpc.suggestion.dismiss.mutationOptions({ onSuccess: refresh }));
+
+  // Cambiar la cantidad se toca muchas veces seguidas: se pinta al momento.
+  const setQuantity = useMutation(
+    trpc.list.setQuantity.mutationOptions({
+      onMutate: async ({ id, quantity }) => {
+        await queryClient.cancelQueries({ queryKey: listKey });
+        const previous = queryClient.getQueryData(listKey);
+        queryClient.setQueryData(listKey, (old: typeof list.data) =>
+          old?.map((item) => (item.id === id ? { ...item, quantity } : item)),
+        );
+        return { previous };
+      },
+      onError: (_error, _input, context) => {
+        if (context?.previous) queryClient.setQueryData(listKey, context.previous);
+      },
+      onSettled: refresh,
+    }),
+  );
   const remove = useMutation(trpc.list.remove.mutationOptions({ onSuccess: refresh }));
+  // Líneas que se están quitando ahora mismo, para que se vea que algo está pasando.
+  const [removing, setRemoving] = useState<string[]>([]);
   const finish = useMutation(trpc.list.finish.mutationOptions({ onSuccess: refresh }));
 
   // Tachar se toca muchas veces seguidas mientras compras: se pinta al momento
@@ -45,22 +70,52 @@ export function useShoppingList(storeId: string) {
   const items = list.data;
   const pending = items?.filter((item) => !item.inCart) ?? [];
   const inCart = items?.filter((item) => item.inCart) ?? [];
+  // Asociadas a un molde (vienen de sugerencias o de uno ya creado) y sueltas (solo texto).
+  const associated = items?.filter((item) => item.productId !== null) ?? [];
+  const loose = items?.filter((item) => item.productId === null) ?? [];
+  const suggestions = (suggestionList.data ?? []).filter((s) => !decided.includes(s.id));
 
   // Para sugerir al escribir: moldes de la cesta que no están ya apuntados.
   const onListIds = new Set(items?.map((item) => item.productId));
-  const suggestable = (catalog.data ?? []).filter((p) => !onListIds.has(p.id));
+  // Las que están en sugerencias salen primero y marcadas.
+  const suggestedIds = new Set(suggestions.map((s) => s.id));
+  const suggestable = (catalog.data ?? [])
+    .filter((p) => !onListIds.has(p.id))
+    .map((p) => ({ ...p, suggested: suggestedIds.has(p.id) }))
+    .sort((a, b) => Number(b.suggested) - Number(a.suggested));
 
   return {
     items,
     pending,
     inCart,
+    associated,
+    loose,
+    suggestions,
+    acceptSuggestion: (productId: string, quantity: number) => {
+      setDecided((all) => [...all, productId]);
+      addExisting.mutate({ productId, quantity });
+    },
+    dismissSuggestion: (productId: string) => {
+      setDecided((all) => [...all, productId]);
+      dismiss.mutate({ productId });
+    },
     suggestable,
     loading: list.isPending,
     addNames: (names: string[]) => add.mutate({ storeId, names }),
-    addExisting: (productId: string) => addExisting.mutate({ productId }),
+    addExisting: (productId: string) => {
+      setDecided((all) => [...all, productId]);
+      addExisting.mutate({ productId });
+    },
     adding: add.isPending || addExisting.isPending,
     setQuantity: (id: string, quantity: number) => setQuantity.mutate({ id, quantity }),
-    remove: (id: string) => remove.mutate({ id }),
+    removing,
+    remove: (id: string) => {
+      setRemoving((all) => [...all, id]);
+      remove.mutate(
+        { id },
+        { onSettled: () => setRemoving((all) => all.filter((x) => x !== id)) },
+      );
+    },
     toggleInCart: (id: string, inCart: boolean) => setInCart.mutate({ id, inCart }),
     finish: () => finish.mutate({ storeId }),
     finishing: finish.isPending,

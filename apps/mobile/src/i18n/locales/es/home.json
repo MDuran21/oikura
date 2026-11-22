@@ -9,9 +9,6 @@
   "nothingSoon": "No caduca nada en los próximos días.",
   "shopping": "Para comprar",
   "pending": "Pendientes: {{n}}",
-  "toComplete": "Por completar",
-  "drafts": "Borradores por confirmar: {{n}}",
-  "noExpiry": "Sin fecha de caducidad: {{n}}",
   "firstStoreTitle": "Empieza creando una cesta",
   "firstStoreText": "Lo primero es crear una cesta para guardar y organizar tus compras y tu inventario.",
   "firstStoreButton": "Crear una cesta",
@@ -39,5 +36,7 @@
     "ranOut": "se te ha acabado",
     "emptyTitle": "Nada que sugerir por ahora",
     "emptyText": "Cuando se te acabe algo que tienes en casa, aparecerá aquí."
-  }
+  },
+  "pendingSortTitle": "Quedan productos por guardar",
+  "pendingSortText": "Tras la compra, falta ordenarlos para que entren bien en tu inventario."
 }

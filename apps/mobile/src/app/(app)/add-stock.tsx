@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DiscardChangesDialog } from '@/components/discard-changes-dialog';
 import { Screen } from '@/components/screen';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
@@ -16,6 +17,7 @@ import { trpc } from '@/lib/trpc';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 
 const MAX_NAMES_IN_TOAST = 3;
+const MAX_NAMES_IN_DIALOG = 3;
 
 // Añadir al inventario productos que ya existen: se buscan, cada uno aparece como una card
 // que se retoca (cantidad, ubicación, caducidad) y se guardan todas de golpe.
@@ -49,6 +51,17 @@ export default function AddStock() {
   })();
   const canSave = draft.cards.length > 0 && problem === null;
 
+  // Comestibles a los que les falta alguna fecha de caducidad: se avisa antes de guardar.
+  const [warning, setWarning] = useState(false);
+  const withoutDate = draft.cards
+    .filter((c) => c.product.category === 'food' && c.lots.some((l) => l.date.trim() === ''))
+    .map((c) => c.product.name);
+  const extraWithoutDate = withoutDate.length - MAX_NAMES_IN_DIALOG;
+  const namesWithoutDate =
+    withoutDate.slice(0, MAX_NAMES_IN_DIALOG).join(', ') +
+    (extraWithoutDate > 0 ? ` ${t('stock.andMore', { n: extraWithoutDate })}` : '');
+  const onSave = () => (withoutDate.length > 0 ? setWarning(true) : saver.save(draft.cards));
+
   return (
     <Screen>
       <KeyboardAvoidingView className="flex-1" behavior="padding">
@@ -79,13 +92,28 @@ export default function AddStock() {
           {draft.cards.length > 0 ? (
             <ActionButton
               label={t('stock.save')}
-              onPress={() => saver.save(draft.cards)}
+              onPress={onSave}
               disabled={!canSave}
               loading={saver.saving}
             />
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ConfirmDialog
+        visible={warning}
+        tone="default"
+        title={t('stock.missingDatesTitle')}
+        message={t('stock.missingDatesMessage', { names: namesWithoutDate })}
+        confirmLabel={t('stock.saveAnyway')}
+        cancelLabel={t('stock.reviewDates')}
+        loading={saver.saving}
+        onCancel={() => setWarning(false)}
+        onConfirm={() => {
+          setWarning(false);
+          saver.save(draft.cards);
+        }}
+      />
 
       <DiscardChangesDialog visible={guard.confirming} onStay={guard.stay} onLeave={guard.leave} />
     </Screen>

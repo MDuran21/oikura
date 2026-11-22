@@ -9,9 +9,6 @@
   "nothingSoon": "Nothing expires in the next few days.",
   "shopping": "To buy",
   "pending": "Pending: {{n}}",
-  "toComplete": "To complete",
-  "drafts": "Drafts to confirm: {{n}}",
-  "noExpiry": "No expiry date: {{n}}",
   "firstStoreTitle": "Start by creating a basket",
   "firstStoreText": "First, create a basket to store and organise your shopping and your inventory.",
   "firstStoreButton": "Create a basket",
@@ -39,5 +36,7 @@
     "ranOut": "you ran out",
     "emptyTitle": "Nothing to suggest yet",
     "emptyText": "When you run out of something you have at home, it will show up here."
-  }
+  },
+  "pendingSortTitle": "Some products are left to put away",
+  "pendingSortText": "After shopping, they still need sorting so they land properly in your inventory."
 }

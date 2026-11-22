@@ -1,0 +1,1 @@
+ALTER TABLE "stock_item" ADD COLUMN "expires_on_before_opening" date;

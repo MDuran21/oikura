@@ -1,8 +1,12 @@
 import { useState } from 'react';
-import { Button } from 'react-native';
+import { PackageCheck } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Button, Text, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { ThemedView } from '@/components/themed-view';
 import { ThemedText } from '@/components/themed-text';
+import { usePendingSort } from '@/features/notifications/use-pending-sort';
+import { useIconColors } from '@/lib/use-icon-colors';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -15,6 +19,9 @@ Notifications.setNotificationHandler({
 
 export default function NotificationsTest() {
   const [log, setLog] = useState('');
+  const { t } = useTranslation('home');
+  const icons = useIconColors();
+  const pendingSort = usePendingSort();
 
   const programar = async (segundos: number) => {
     const perm = await Notifications.requestPermissionsAsync();
@@ -38,7 +45,18 @@ export default function NotificationsTest() {
   };
 
   return (
-    <ThemedView style={{ flex: 1, padding: 24, gap: 12, justifyContent: 'center' }}>
+    <ThemedView style={{ flex: 1, padding: 24, gap: 12 }}>
+      {pendingSort > 0 ? (
+        <View className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800">
+          <PackageCheck size={20} color={icons.muted} />
+          <View className="flex-1 gap-0.5">
+            <Text className="text-base font-medium text-black dark:text-white">{t('pendingSortTitle')}</Text>
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('pendingSortText')}</Text>
+          </View>
+          <View className="h-2 w-2 rounded-full bg-red-500" />
+        </View>
+      ) : null}
+
       <Button title="Notificar en 10 s" onPress={() => programar(10)} />
       <ThemedText>{log}</ThemedText>
     </ThemedView>

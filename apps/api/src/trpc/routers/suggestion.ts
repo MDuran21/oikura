@@ -1,26 +1,16 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, isNull, product, sql, store } from '@oikura/db'
+import { and, asc, eq, isNotNull, product, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 
-// Un producto se sugiere cuando no queda nada de él en casa: ni activo, ni abierto, ni
-// pendiente de ordenar. Lo que ya está apuntado en una lista no se sugiere, y lo descartado
-// tampoco hasta que se vuelva a reponer.
-const noStockLeft = sql`not exists (
-  select 1 from stock_item si
-  where si.product_id = ${product.id} and si.state in ('draft', 'active', 'opened')
-)`
-
-const notOnAnyList = sql`not exists (
-  select 1 from list_item li
-  where li.product_id = ${product.id} and li.purchased_at is null
-)`
-
-// Lo que ya has tenido en casa alguna vez es mejor sugerencia que un producto que nunca compraste.
-const everStocked = sql<boolean>`exists (select 1 from stock_item si where si.product_id = ${product.id})`
+// Ciclo de vida de una sugerencia: se acaba o se tira lo último que quedaba y pasa a
+// sugerencias (`suggestedAt`). Se queda ahí hasta que la apuntas en una lista o la descartas.
 
 export const suggestionRouter = router({
-  list: householdProcedure.query(({ ctx }) =>
+  // Con `storeId` solo salen las de esa cesta (la lista de un súper); sin él, todas (Home).
+  list: householdProcedure
+    .input(z.object({ storeId: z.string().uuid().optional() }).optional())
+    .query(({ ctx, input }) =>
     ctx.db
       .select({
         id: product.id,
@@ -28,29 +18,27 @@ export const suggestionRouter = router({
         emoji: product.emoji,
         storeId: product.storeId,
         storeName: store.name,
-        everStocked,
       })
       .from(product)
       .innerJoin(store, eq(store.id, product.storeId))
       .where(
         and(
           eq(product.householdId, ctx.household.id),
-          isNull(product.suggestionDismissedAt),
-          noStockLeft,
-          notOnAnyList,
+          input?.storeId ? eq(product.storeId, input.storeId) : undefined,
+          isNotNull(product.suggestedAt),
         ),
       )
-      .orderBy(sql`${everStocked} desc`, asc(product.name))
+      .orderBy(asc(product.suggestedAt))
       .limit(20),
   ),
 
-  // "No lo quiero": deja de sugerirse hasta que vuelvas a tenerlo y se te acabe otra vez.
+  // "No lo quiero": sale de sugerencias. Volverá solo cuando se acabe de nuevo.
   dismiss: householdProcedure
     .input(z.object({ productId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const updated = await ctx.db
         .update(product)
-        .set({ suggestionDismissedAt: new Date() })
+        .set({ suggestedAt: null })
         .where(and(eq(product.id, input.productId), eq(product.householdId, ctx.household.id)))
         .returning({ id: product.id })
       if (updated.length === 0) {

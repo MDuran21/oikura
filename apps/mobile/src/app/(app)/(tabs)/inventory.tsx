@@ -9,7 +9,6 @@ import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
 import { Toast } from '@/components/toast';
 import { TabContentPadding } from '@/constants/theme';
-import { AddSheet } from '@/features/inventory/add-sheet';
 import { FiltersSheet } from '@/features/inventory/filters-sheet';
 import { InventoryRow } from '@/features/inventory/inventory-row';
 import { InventoryToolbar } from '@/features/inventory/inventory-toolbar';
@@ -18,7 +17,7 @@ import { useInventoryView } from '@/features/inventory/use-inventory-view';
 import { useStockEntries } from '@/features/inventory/use-stock-entries';
 import { trpc } from '@/lib/trpc';
 
-type SheetName = 'sort' | 'filters' | 'add' | null;
+type SheetName = 'sort' | 'filters' | null;
 
 export default function Inventory() {
   const { t } = useTranslation('inventory');
@@ -43,7 +42,7 @@ export default function Inventory() {
       <View className="gap-3 px-6 pb-3 pt-4">
         <View className="flex-row items-center justify-between">
           <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
-          <PlusButton label={t('add.title')} onPress={() => setSheet('add')} />
+          <PlusButton label={t('add.title')} onPress={() => router.push('/add-stock')} />
         </View>
 
         <InventoryToolbar
@@ -93,7 +92,6 @@ export default function Inventory() {
         onClear={view.clearFilters}
         onClose={closeSheet}
       />
-      <AddSheet visible={sheet === 'add'} onClose={closeSheet} />
       <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
     </Screen>
   );

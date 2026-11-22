@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/skeleton';
 
 import { useSuggestions } from './use-suggestions';
 
-type Suggestion = { name: string; emoji: string | null; storeName: string; everStocked: boolean };
+type Suggestion = { name: string; emoji: string | null; storeName: string };
 
 function CardContent({ item }: { item: Suggestion }) {
   const { t } = useTranslation('home');
@@ -19,7 +19,7 @@ function CardContent({ item }: { item: Suggestion }) {
           {item.name}
         </Text>
         <Text numberOfLines={1} className="text-sm text-neutral-500 dark:text-neutral-400">
-          {item.everStocked ? `${item.storeName} · ${t('suggestions.ranOut')}` : item.storeName}
+          {`${item.storeName} · ${t('suggestions.ranOut')}`}
         </Text>
       </View>
     </View>

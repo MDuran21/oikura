@@ -61,7 +61,12 @@
     "missingLocation": "Choose where to store \"{{name}}\".",
     "fixDate": "Check the date for \"{{name}}\": it must be complete, like 23/10/26.",
     "savedOne": "\"{{name}}\" added to inventory",
-    "savedMany": "{{names}} added to inventory"
+    "savedMany": "{{names}} added to inventory",
+    "missingDatesTitle": "Missing expiry dates",
+    "missingDatesMessage": "These products usually have an expiry date and you haven't set one: {{names}}. Save them anyway?",
+    "saveAnyway": "Save anyway",
+    "reviewDates": "Review",
+    "andMore": "and {{n}} more"
   },
   "empty": "You have nothing at home yet. Tap + to add products.",
   "actions": {
@@ -78,7 +83,11 @@
     "openUntil": "Once opened it lasts {{n}} days, so it will expire on {{date}}.",
     "openKeepsDate": "It keeps its expiry date: {{date}}.",
     "freezeHelp": "Freezing pauses expiry: it goes into the freezer and stops counting days while it stays frozen.",
-    "error": "Couldn't do that. Please try again."
+    "error": "Couldn't do that. Please try again.",
+    "close": "Close again",
+    "closeHelp": "Undoes the opening: it counts as sealed again and gets its previous expiry date back.",
+    "thaw": "Thaw",
+    "thawHelp": "It leaves the freezer and expiry starts counting again. The days it spent frozen are added to its date."
   },
   "detail": {
     "store": "Basket",

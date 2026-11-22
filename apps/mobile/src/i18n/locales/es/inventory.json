@@ -61,7 +61,12 @@
     "missingLocation": "Falta elegir dónde se guarda «{{name}}».",
     "fixDate": "Revisa la fecha de «{{name}}»: tiene que estar completa, como 23/10/26.",
     "savedOne": "«{{name}}» añadido al inventario",
-    "savedMany": "{{names}} añadidos al inventario"
+    "savedMany": "{{names}} añadidos al inventario",
+    "missingDatesTitle": "Faltan fechas de caducidad",
+    "missingDatesMessage": "Estos productos suelen tener caducidad y no se la has puesto: {{names}}. ¿Los guardas así?",
+    "saveAnyway": "Guardar así",
+    "reviewDates": "Revisar",
+    "andMore": "y {{n}} más"
   },
   "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos.",
   "actions": {
@@ -78,7 +83,11 @@
     "openUntil": "Una vez abierto dura {{n}} días, así que caducará el {{date}}.",
     "openKeepsDate": "Conserva su fecha de caducidad: {{date}}.",
     "freezeHelp": "Congelar pausa la caducidad: se guarda en el congelador y deja de contar los días mientras siga congelado.",
-    "error": "No se ha podido hacer. Inténtalo de nuevo."
+    "error": "No se ha podido hacer. Inténtalo de nuevo.",
+    "close": "Volver a cerrar",
+    "closeHelp": "Deshace el abrir: vuelve a contar como cerrado y recupera la fecha de caducidad que tenía antes.",
+    "thaw": "Descongelar",
+    "thawHelp": "Sale del congelador y la caducidad vuelve a correr. Se suman a su fecha los días que estuvo congelado."
   },
   "detail": {
     "store": "Cesta",

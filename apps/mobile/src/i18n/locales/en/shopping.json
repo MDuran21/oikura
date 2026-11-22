@@ -86,5 +86,15 @@
   "listsSubtitle": "What you need to buy at each supermarket.",
   "listsHelpTitle": "How do the lists work?",
   "listsHelpText": "Each basket has its own shopping list: what you run out of or write down by hand. The status tells you where it is. Writing down: you keep adding things for next time. Shopping: you are in the store putting products in the cart. To sort out: you have bought and still need to confirm the products with their expiry dates.",
-  "storeOptions": "Basket options"
+  "storeOptions": "Basket options",
+  "suggestionsTitle": "Suggestions",
+  "dismiss": "Dismiss",
+  "note": "Add",
+  "quantity": "Quantity",
+  "yourProducts": "Your products",
+  "others": "Others",
+  "othersHint": "No linked product. When the shopping ends you decide whether to create one or ignore it.",
+  "listCount_one": "{{count}} item on the list",
+  "listCount_other": "{{count}} items on the list",
+  "suggestedTag": "suggested"
 }

@@ -101,12 +101,6 @@ export const stockRouter = router({
             await tx.update(product).set({ defaultLocationId: first.locationId }).where(eq(product.id, p.id))
           }
         }
-
-        // Al volver a tenerlo en casa deja de estar descartado: si se acaba, vuelve a sugerirse.
-        await tx
-          .update(product)
-          .set({ suggestionDismissedAt: null })
-          .where(inArray(product.id, productIds))
       })
 
       return { saved: input.items.length }
@@ -121,6 +115,7 @@ export const stockRouter = router({
         assertQuantity(row.quantity, input.quantity)
         if (input.quantity === row.quantity) {
           await tx.update(stockItem).set({ state: 'consumed' }).where(eq(stockItem.id, row.id))
+          await suggestIfRunOut(tx, row.productId)
         } else {
           await tx
             .update(stockItem)
@@ -137,6 +132,7 @@ export const stockRouter = router({
       await ctx.db.transaction(async (tx) => {
         const row = await findRow(tx, ctx.household.id, input.id)
         await tx.update(stockItem).set({ state: 'expired' }).where(eq(stockItem.id, row.id))
+        await suggestIfRunOut(tx, row.productId)
       })
     }),
 
@@ -164,9 +160,63 @@ export const stockRouter = router({
           .set({
             state: 'opened',
             openedAt: new Date(),
+            expiresOnBeforeOpening: row.expiresOn,
             ...(input.expiresOn ? { expiresOn: input.expiresOn } : {}),
           })
           .where(eq(stockItem.id, targetId))
+      })
+    }),
+
+  // Descongela unidades de una tanda. La caducidad estaba en pausa mientras duró el congelado,
+  // así que se desplaza esos mismos días. Vuelven a la ubicación habitual del producto, si tiene.
+  thaw: householdProcedure
+    .input(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        assertQuantity(row.quantity, input.quantity)
+        assertFood(row.category)
+        if (!row.frozenAt) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_NOT_FROZEN' })
+        }
+
+        const [owner] = await tx
+          .select({ defaultLocationId: product.defaultLocationId })
+          .from(product)
+          .where(eq(product.id, row.productId))
+          .limit(1)
+
+        const frozenDays = Math.max(0, Math.floor((Date.now() - row.frozenAt.getTime()) / 86_400_000))
+        const targetId = await takeUnits(tx, row, input.quantity)
+        await tx
+          .update(stockItem)
+          .set({
+            frozenAt: null,
+            ...(row.expiresOn ? { expiresOn: shiftDate(row.expiresOn, frozenDays) } : {}),
+            ...(owner?.defaultLocationId ? { locationId: owner.defaultLocationId } : {}),
+          })
+          .where(eq(stockItem.id, targetId))
+      })
+    }),
+
+  // Deshace "abrir" en una tanda: vuelve a estar cerrada y recupera la caducidad que tenía antes.
+  close: householdProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db.transaction(async (tx) => {
+        const row = await findRow(tx, ctx.household.id, input.id)
+        if (row.state !== 'opened') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'STOCK_NOT_OPENED' })
+        }
+        await tx
+          .update(stockItem)
+          .set({
+            state: 'active',
+            openedAt: null,
+            expiresOnBeforeOpening: null,
+            ...(row.expiresOnBeforeOpening ? { expiresOn: row.expiresOnBeforeOpening } : {}),
+          })
+          .where(eq(stockItem.id, row.id))
       })
     }),
 
@@ -202,6 +252,17 @@ export const stockRouter = router({
 type Tx = Parameters<Parameters<AppContext['db']['transaction']>[0]>[0]
 
 // Una tanda del hogar que sigue en casa (no consumida ni tirada).
+// Si ya no queda nada del producto en casa, pasa a sugerencias.
+async function suggestIfRunOut(tx: Tx, productId: string) {
+  const [left] = await tx
+    .select({ id: stockItem.id })
+    .from(stockItem)
+    .where(and(eq(stockItem.productId, productId), inArray(stockItem.state, ['draft', 'active', 'opened'])))
+    .limit(1)
+  if (left) return
+  await tx.update(product).set({ suggestedAt: new Date() }).where(eq(product.id, productId))
+}
+
 async function findRow(tx: Tx, householdId: string, id: string) {
   const [row] = await tx
     .select({
@@ -212,6 +273,7 @@ async function findRow(tx: Tx, householdId: string, id: string) {
       state: stockItem.state,
       quantity: stockItem.quantity,
       expiresOn: stockItem.expiresOn,
+      expiresOnBeforeOpening: stockItem.expiresOnBeforeOpening,
       purchasedAt: stockItem.purchasedAt,
       openedAt: stockItem.openedAt,
       frozenAt: stockItem.frozenAt,
@@ -231,6 +293,13 @@ async function findRow(tx: Tx, householdId: string, id: string) {
     throw new TRPCError({ code: 'NOT_FOUND', message: 'STOCK_NOT_FOUND' })
   }
   return row
+}
+
+// Suma días a una fecha 'YYYY-MM-DD' sin que la zona horaria la mueva.
+function shiftDate(iso: string, days: number) {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
 }
 
 function assertQuantity(available: number, wanted: number) {
@@ -265,6 +334,7 @@ async function takeUnits(tx: Tx, row: Awaited<ReturnType<typeof findRow>>, quant
       state: row.state,
       quantity,
       expiresOn: row.expiresOn,
+      expiresOnBeforeOpening: row.expiresOnBeforeOpening,
       purchasedAt: row.purchasedAt,
       openedAt: row.openedAt,
       frozenAt: row.frozenAt,

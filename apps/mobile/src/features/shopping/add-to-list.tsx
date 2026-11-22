@@ -8,7 +8,7 @@ import { normalizeText } from '@/lib/text';
 
 const MAX_SUGGESTIONS = 4;
 
-type Product = { id: string; name: string; emoji: string | null };
+type Product = { id: string; name: string; emoji: string | null; suggested?: boolean };
 
 type Props = {
   // Moldes de la cesta que todavía no están apuntados.
@@ -76,9 +76,11 @@ export function AddToList({ suggestable, onAddNames, onAddExisting, adding }: Pr
             setText('');
           }}
           className="flex-row items-center gap-3 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800">
-          <Text className="text-base">{p.emoji ?? '•'}</Text>
+          {p.emoji ? <Text className="text-base">{p.emoji}</Text> : null}
           <Text className="flex-1 text-sm text-neutral-700 dark:text-neutral-200">{p.name}</Text>
-          <Text className="text-xs text-neutral-400 dark:text-neutral-500">{t('alreadyHave')}</Text>
+          <Text className="text-xs text-neutral-400 dark:text-neutral-500">
+            {p.suggested ? t('suggestedTag') : t('alreadyHave')}
+          </Text>
         </Pressable>
       ))}
     </View>

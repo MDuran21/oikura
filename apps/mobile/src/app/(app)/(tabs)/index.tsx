@@ -16,6 +16,7 @@ import { groupByExpiry } from '@/lib/expiry';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
+import { usePendingSort } from '@/features/notifications/use-pending-sort';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
 import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
@@ -66,8 +67,7 @@ export default function Home() {
   const entries = useStockEntries();
   const [selected, setSelected] = useState<StockEntry | null>(null);
   const { expired, upcoming } = useMemo(() => groupByExpiry(entries ?? []), [entries]);
-  const drafts = entries?.filter((e) => e.status === 'draft').length ?? 0;
-  const withoutExpiry = entries?.filter((e) => e.needsDate).length ?? 0;
+  const pendingSort = usePendingSort();
 
   const hasStores = (stores?.length ?? 0) > 0;
   const loadingInventory = entries === undefined;
@@ -90,7 +90,12 @@ export default function Home() {
             hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel={t('notifications')}>
-            <Bell size={22} color={icons.muted} />
+            <View>
+              <Bell size={22} color={icons.muted} />
+              {pendingSort > 0 ? (
+                <View className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500 dark:border-neutral-900" />
+              ) : null}
+            </View>
           </Pressable>
         </View>
 
@@ -172,19 +177,6 @@ export default function Home() {
                   </Text>
                 </Pressable>
               ))}
-            </View>
-          </Section>
-        ) : null}
-
-        {hasInventory && drafts + withoutExpiry > 0 ? (
-          <Section title={t('toComplete')}>
-            <View className="mx-6 gap-1 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
-              {drafts > 0 ? (
-                <Text className="text-base text-black dark:text-white">{t('drafts', { n: drafts })}</Text>
-              ) : null}
-              {withoutExpiry > 0 ? (
-                <Text className="text-base text-black dark:text-white">{t('noExpiry', { n: withoutExpiry })}</Text>
-              ) : null}
             </View>
           </Section>
         ) : null}

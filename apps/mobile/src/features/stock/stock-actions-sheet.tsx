@@ -1,7 +1,7 @@
-import { Minus, Plus } from 'lucide-react-native';
+import { Minus, Package, PackageOpen, Plus, Search, Snowflake, Sun, Trash2, Utensils, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ExpiryPill } from '@/components/expiry-pill';
@@ -12,7 +12,8 @@ import { useIconColors } from '@/lib/use-icon-colors';
 
 import { useStockActions } from './use-stock-actions';
 
-type Step = 'menu' | 'consume' | 'open' | 'freeze';
+type Step = 'menu' | 'consume' | 'open' | 'freeze' | 'thaw' | 'close';
+type Running = 'consume' | 'open' | 'freeze' | 'thaw' | 'discard' | 'close';
 
 type Props = {
   // null = cerrada.
@@ -22,15 +23,39 @@ type Props = {
   onView?: () => void;
 };
 
-const EMOJI = { consume: '🍽️', open: '🫙', freeze: '❄️', discard: '🗑️', view: '🔎' } as const;
+const ICON: Record<'consume' | 'open' | 'freeze' | 'thaw' | 'close' | 'discard' | 'view', LucideIcon> = {
+  consume: Utensils,
+  open: PackageOpen,
+  freeze: Snowflake,
+  thaw: Sun,
+  close: Package,
+  discard: Trash2,
+  view: Search,
+};
 
-function MenuRow({ label, emoji, onPress, danger = false }: { label: string; emoji: string; onPress: () => void; danger?: boolean }) {
+type RowProps = {
+  label: string;
+  icon: LucideIcon;
+  onPress: () => void;
+  danger?: boolean;
+  // Esta fila es la que se está ejecutando: enseña un spinner. `blocked` apaga las demás.
+  loading?: boolean;
+  blocked?: boolean;
+};
+
+function MenuRow({ label, icon: Icon, onPress, danger = false, loading = false, blocked = false }: RowProps) {
+  const icons = useIconColors();
   return (
     <Pressable
       onPress={onPress}
+      disabled={loading || blocked}
       accessibilityRole="button"
-      className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800">
-      <Text className="text-xl">{emoji}</Text>
+      className={`flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800 ${
+        blocked && !loading ? 'opacity-40' : ''
+      }`}>
+      <View className="h-6 w-6 items-center justify-center">
+        {loading ? <ActivityIndicator /> : <Icon size={20} color={danger ? '#dc2626' : icons.strong} />}
+      </View>
       <Text className={`text-base ${danger ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-white'}`}>{label}</Text>
     </Pressable>
   );
@@ -45,11 +70,15 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
   const [quantity, setQuantity] = useState(1);
 
   const actions = useStockActions(onClose);
+  // Qué acción se acaba de lanzar desde el menú, para marcarla mientras el servidor responde.
+  const [launched, setLaunched] = useState<Running | null>(null);
+  const running = actions.busy ? launched : null;
 
   // Cada vez que se abre para otro producto se empieza por el menú.
   useEffect(() => {
     setStep('menu');
     setQuantity(1);
+    setLaunched(null);
     actions.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entry?.id]);
@@ -60,6 +89,8 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
   const expired = !frozen && entry?.expiresAt != null && daysUntil(entry.expiresAt) < 0;
   const canOpen = food && !frozen && entry?.status !== 'opened';
   const canFreeze = food && !frozen;
+  const canThaw = food && frozen;
+  const canClose = food && entry?.status === 'opened';
 
   const formatDate = (date: Date) => date.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' });
   const openedExpiry = entry ? expiryAfterOpening(entry.expiresAt, entry.openedShelfLifeDays) : null;
@@ -69,16 +100,24 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
   // Con una sola unidad no hace falta preguntar cuántas; las acciones que explican algo sí piden confirmar.
   const start = (next: Exclude<Step, 'menu'>) => {
     if (!entry) return;
-    if (next === 'consume' && total === 1) return actions.consume(entry.id, 1);
-    if (next === 'open' && total === 1 && entry.openedShelfLifeDays === null) return actions.open(entry.id, 1);
+    if (next === 'consume' && total === 1) {
+      setLaunched('consume');
+      return actions.consume(entry.id, 1);
+    }
+    if (next === 'open' && total === 1 && entry.openedShelfLifeDays === null) {
+      setLaunched('open');
+      return actions.open(entry.id, 1);
+    }
     setQuantity(1);
     setStep(next);
   };
 
   const confirm = () => {
     if (!entry) return;
+    if (step === 'close') actions.close(entry.id);
     if (step === 'consume') actions.consume(entry.id, quantity);
     if (step === 'freeze') actions.freeze(entry.id, quantity);
+    if (step === 'thaw') actions.thaw(entry.id, quantity);
     if (step === 'open') {
       actions.open(entry.id, quantity, entry.openedShelfLifeDays !== null && openedExpiry ? toIsoDate(openedExpiry) : undefined);
     }
@@ -101,17 +140,57 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
 
           {step === 'menu' ? (
             <View className="gap-2">
-              {expired ? <MenuRow emoji={EMOJI.discard} label={t('actions.discard')} danger onPress={() => actions.discard(entry.id)} /> : null}
-              {!expired ? <MenuRow emoji={EMOJI.consume} label={t('actions.consume')} onPress={() => start('consume')} /> : null}
-              {!expired && canOpen ? <MenuRow emoji={EMOJI.open} label={t('actions.open')} onPress={() => start('open')} /> : null}
-              {!expired && canFreeze ? <MenuRow emoji={EMOJI.freeze} label={t('actions.freeze')} onPress={() => start('freeze')} /> : null}
-              {onView ? <MenuRow emoji={EMOJI.view} label={t('actions.view')} onPress={onView} /> : null}
+              {expired ? (
+                <MenuRow
+                  icon={ICON.discard}
+                  label={t('actions.discard')}
+                  danger
+                  loading={running === 'discard'}
+                  blocked={actions.busy}
+                  onPress={() => {
+                    setLaunched('discard');
+                    actions.discard(entry.id);
+                  }}
+                />
+              ) : null}
+              {!expired ? (
+                <MenuRow
+                  icon={ICON.consume}
+                  label={t('actions.consume')}
+                  loading={running === 'consume'}
+                  blocked={actions.busy}
+                  onPress={() => start('consume')}
+                />
+              ) : null}
+              {!expired && canOpen ? (
+                <MenuRow
+                  icon={ICON.open}
+                  label={t('actions.open')}
+                  loading={running === 'open'}
+                  blocked={actions.busy}
+                  onPress={() => start('open')}
+                />
+              ) : null}
+              {!expired && canClose ? (
+                <MenuRow icon={ICON.close} label={t('actions.close')} blocked={actions.busy} onPress={() => start('close')} />
+              ) : null}
+              {canThaw ? (
+                <MenuRow icon={ICON.thaw} label={t('actions.thaw')} blocked={actions.busy} onPress={() => start('thaw')} />
+              ) : null}
+              {!expired && canFreeze ? (
+                <MenuRow icon={ICON.freeze} label={t('actions.freeze')} blocked={actions.busy} onPress={() => start('freeze')} />
+              ) : null}
+              {onView ? <MenuRow icon={ICON.view} label={t('actions.view')} blocked={actions.busy} onPress={onView} /> : null}
             </View>
           ) : (
             <View className="gap-4">
-              <Text className="text-lg font-semibold text-black dark:text-white">
-                {EMOJI[step]} {t(`actions.${step}`)}
-              </Text>
+              <View className="flex-row items-center gap-2">
+                {(() => {
+                  const StepIcon = ICON[step];
+                  return <StepIcon size={20} color={icons.strong} />;
+                })()}
+                <Text className="text-lg font-semibold text-black dark:text-white">{t(`actions.${step}`)}</Text>
+              </View>
 
               <Text className="text-base text-neutral-600 dark:text-neutral-300">{t(`actions.${step}Help`)}</Text>
 
@@ -123,7 +202,7 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
                 </Text>
               ) : null}
 
-              {total > 1 ? (
+              {total > 1 && step !== 'close' ? (
                 <View className="flex-row items-center justify-between">
                   <Text className="text-base text-neutral-700 dark:text-neutral-300">{t('actions.howMany')}</Text>
                   <View className="flex-row items-center gap-3">

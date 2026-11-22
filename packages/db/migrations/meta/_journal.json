@@ -36,6 +36,20 @@
       "when": 1795311200807,
       "tag": "0004_freezing_squirrel_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795380503375,
+      "tag": "0005_nasty_virginia_dare",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795389058000,
+      "tag": "0006_nebulous_gargoyle",
+      "breakpoints": true
     }
   ]
 }

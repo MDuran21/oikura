@@ -86,5 +86,15 @@
   "listsSubtitle": "Lo que tienes que comprar en cada supermercado.",
   "listsHelpTitle": "¿Cómo funcionan las listas?",
   "listsHelpText": "Cada cesta tiene su propia lista de la compra: lo que se te acaba o apuntas a mano. El estado te dice en qué punto está. Apuntando: vas añadiendo cosas para la próxima vez. Comprando: estás en la tienda metiendo productos en el carro. Por ordenar: ya has comprado y falta confirmar los productos con sus caducidades.",
-  "storeOptions": "Opciones de la cesta"
+  "storeOptions": "Opciones de la cesta",
+  "suggestionsTitle": "Sugerencias",
+  "dismiss": "Descartar",
+  "note": "Apuntar",
+  "quantity": "Cantidad",
+  "yourProducts": "Tus productos",
+  "others": "Otros",
+  "othersHint": "Sin producto asociado. Al terminar la compra decides si crear uno o ignorarlo.",
+  "listCount_one": "{{count}} cosa apuntada",
+  "listCount_other": "{{count}} cosas apuntadas",
+  "suggestedTag": "sugerido"
 }
