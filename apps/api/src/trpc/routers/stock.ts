@@ -98,6 +98,12 @@ export const stockRouter = router({
             await tx.update(product).set({ defaultLocationId: first.locationId }).where(eq(product.id, p.id))
           }
         }
+
+        // Al volver a tenerlo en casa deja de estar descartado: si se acaba, vuelve a sugerirse.
+        await tx
+          .update(product)
+          .set({ suggestionDismissedAt: null })
+          .where(inArray(product.id, productIds))
       })
 
       return { saved: input.items.length }

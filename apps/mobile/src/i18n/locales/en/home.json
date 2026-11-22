@@ -29,5 +29,15 @@
     },
     "fillTitle": "It fills itself",
     "fillText": "Add products from a purchase receipt or by voice and they will appear here."
+  },
+  "suggestions": {
+    "title": "Shopping suggestions",
+    "help": "Swipe left to add it to the list, or right to dismiss it.",
+    "helpWithCount": "Swipe left to add it, right to dismiss it. {{n}} left.",
+    "toList": "To the list",
+    "dismiss": "No thanks",
+    "ranOut": "you ran out",
+    "emptyTitle": "Nothing to suggest yet",
+    "emptyText": "When you run out of something you have at home, it will show up here."
   }
 }

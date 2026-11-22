@@ -1,0 +1,1 @@
+ALTER TABLE "product" ADD COLUMN "suggestion_dismissed_at" timestamp;

@@ -17,6 +17,7 @@ import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { useTicketEntry } from '@/lib/use-ticket-entry';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
+import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
 import { useStockEntries, type StockEntry } from '@/features/inventory/use-stock-entries';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
@@ -139,6 +140,10 @@ export default function Home() {
             )}
           </Section>
         ) : null}
+
+        <Section title={t('suggestions.title')}>
+          <SuggestionDeck />
+        </Section>
 
         {stores === undefined ? (
           <Section title={t('shopping')}>

@@ -55,6 +55,9 @@ export const product = pgTable(
     // Opcionales: duración estimada si el producto no trae fecha, y días que dura una vez abierto.
     shelfLifeDays: integer('shelf_life_days'),
     openedShelfLifeDays: integer('opened_shelf_life_days'),
+    // Cuándo se descartó este producto como sugerencia de compra. Se borra al reponerlo,
+    // así vuelve a sugerirse la próxima vez que se acabe.
+    suggestionDismissedAt: timestamp('suggestion_dismissed_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')
       .defaultNow()

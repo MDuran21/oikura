@@ -6,6 +6,7 @@ import { stockRouter } from './routers/stock'
 import { locationRouter } from './routers/location'
 import { productRouter } from './routers/product'
 import { storeRouter } from './routers/store'
+import { suggestionRouter } from './routers/suggestion'
 import { ticketRouter } from './routers/ticket'
 
 export const appRouter = router({
@@ -16,6 +17,7 @@ export const appRouter = router({
   location: locationRouter,
   product: productRouter,
   store: storeRouter,
+  suggestion: suggestionRouter,
   ticket: ticketRouter,
 })
 

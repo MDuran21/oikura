@@ -29,5 +29,15 @@
     },
     "fillTitle": "Se llena sola",
     "fillText": "Añade productos con el ticket de una compra o hablando y aparecerán aquí."
+  },
+  "suggestions": {
+    "title": "Sugerencias de compra",
+    "help": "Desliza a la izquierda para apuntarlo en la lista, o a la derecha para descartarlo.",
+    "helpWithCount": "Desliza a la izquierda para apuntarlo, a la derecha para descartarlo. Quedan {{n}}.",
+    "toList": "A la lista",
+    "dismiss": "No, gracias",
+    "ranOut": "se te ha acabado",
+    "emptyTitle": "Nada que sugerir por ahora",
+    "emptyText": "Cuando se te acabe algo que tienes en casa, aparecerá aquí."
   }
 }
