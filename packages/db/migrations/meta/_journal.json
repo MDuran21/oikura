@@ -50,6 +50,13 @@
       "when": 1795389058000,
       "tag": "0006_nebulous_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795455276691,
+      "tag": "0007_blue_dark_beast",
+      "breakpoints": true
     }
   ]
 }

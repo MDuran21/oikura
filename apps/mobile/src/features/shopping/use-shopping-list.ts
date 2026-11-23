@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { trpc } from '@/lib/trpc';
@@ -6,6 +6,8 @@ import { trpc } from '@/lib/trpc';
 // Lista de la compra de una cesta: lo apuntado, el catálogo para sugerir y las acciones.
 export function useShoppingList(storeId: string) {
   const queryClient = useQueryClient();
+  // Mientras haya cambios en curso hechos desde esta pantalla, sus recargas no son "algo de fuera".
+  const mutating = useIsMutating();
   const listKey = trpc.list.get.queryKey({ storeId });
 
   const list = useQuery(trpc.list.get.queryOptions({ storeId }));
@@ -19,6 +21,7 @@ export function useShoppingList(storeId: string) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: listKey }),
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey({ id: storeId }) }),
       queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
     ]);
 
@@ -47,6 +50,9 @@ export function useShoppingList(storeId: string) {
   // Líneas que se están quitando ahora mismo, para que se vea que algo está pasando.
   const [removing, setRemoving] = useState<string[]>([]);
   const finish = useMutation(trpc.list.finish.mutationOptions({ onSuccess: refresh }));
+  const startShopping = useMutation(trpc.list.startShopping.mutationOptions({ onSuccess: refresh }));
+  const cancelShopping = useMutation(trpc.list.cancelShopping.mutationOptions({ onSuccess: refresh }));
+  const setExpiry = useMutation(trpc.list.setExpiry.mutationOptions({ onSuccess: refresh }));
 
   // Tachar se toca muchas veces seguidas mientras compras: se pinta al momento
   // y se deshace solo si el servidor falla.
@@ -56,7 +62,7 @@ export function useShoppingList(storeId: string) {
         await queryClient.cancelQueries({ queryKey: listKey });
         const previous = queryClient.getQueryData(listKey);
         queryClient.setQueryData(listKey, (old: typeof list.data) =>
-          old?.map((item) => (item.id === id ? { ...item, inCart } : item)),
+          old?.map((item) => (item.id === id ? { ...item, inCart, ...(inCart ? {} : { expiresOn: null }) } : item)),
         );
         return { previous };
       },
@@ -91,6 +97,7 @@ export function useShoppingList(storeId: string) {
     associated,
     loose,
     suggestions,
+    suggestionsLoading: suggestionList.isPending || (suggestionList.isFetching && mutating === 0),
     acceptSuggestion: (productId: string, quantity: number) => {
       setDecided((all) => [...all, productId]);
       addExisting.mutate({ productId, quantity });
@@ -117,7 +124,16 @@ export function useShoppingList(storeId: string) {
       );
     },
     toggleInCart: (id: string, inCart: boolean) => setInCart.mutate({ id, inCart }),
-    finish: () => finish.mutate({ storeId }),
+    startShopping: () => startShopping.mutate({ storeId }),
+    starting: startShopping.isPending,
+    startFailed: startShopping.isError,
+    cancelShopping: (onDone?: () => void) => cancelShopping.mutate({ storeId }, { onSuccess: onDone }),
+    cancelling: cancelShopping.isPending,
+    cancelFailed: cancelShopping.isError,
+    resetCancel: () => cancelShopping.reset(),
+    setExpiry: (id: string, expiresOn: string | null) => setExpiry.mutate({ id, expiresOn }),
+    finish: (onDone?: () => void) => finish.mutate({ storeId }, { onSuccess: onDone }),
+    resetFinish: () => finish.reset(),
     finishing: finish.isPending,
     finishFailed: finish.error !== null,
   };

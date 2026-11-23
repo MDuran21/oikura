@@ -8,7 +8,7 @@ import type { SwipeDirection } from '@/components/swipe-deck';
 // al momento (sin esperar al servidor) y detrás queda la siguiente.
 export function useSuggestions() {
   const queryClient = useQueryClient();
-  const { data, isPending } = useQuery(trpc.suggestion.list.queryOptions());
+  const { data, isPending, isFetching } = useQuery(trpc.suggestion.list.queryOptions());
   const [decided, setDecided] = useState<string[]>([]);
 
   const refresh = () =>
@@ -24,7 +24,9 @@ export function useSuggestions() {
 
   return {
     items,
-    loading: isPending,
+    // Vuelve a pintar el esqueleto cuando se recarga por algo que ha pasado fuera (consumir algo, por
+    // ejemplo), pero no mientras decides una carta: ahí la recarga es la tuya y no debe parpadear.
+    loading: isPending || (isFetching && !addToList.isPending && !dismiss.isPending),
     decide: (direction: SwipeDirection) => {
       const top = items[0];
       if (!top) return;

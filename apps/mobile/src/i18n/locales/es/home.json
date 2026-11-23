@@ -38,5 +38,11 @@
     "emptyText": "Cuando se te acabe algo que tienes en casa, aparecerá aquí."
   },
   "pendingSortTitle": "Quedan productos por guardar",
-  "pendingSortText": "Tras la compra, falta ordenarlos para que entren bien en tu inventario."
+  "pendingSortText": "Tras la compra, falta ordenarlos para que entren bien en tu inventario.",
+  "shoppingNow": "Comprando ahora",
+  "shoppingAt": "Comprando en {{name}}",
+  "shoppingProgress": "{{done}} de {{total}} en el carro",
+  "toManage": "Productos por gestionar",
+  "toManageCount_one": "{{count}} producto sin añadir al inventario",
+  "toManageCount_other": "{{count}} productos sin añadir al inventario"
 }

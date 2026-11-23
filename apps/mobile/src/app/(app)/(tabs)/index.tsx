@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { Bell, Mic, Receipt } from 'lucide-react-native';
+import { Bell, ChevronRight, PackageCheck, ShoppingCart } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,7 +15,7 @@ import { StockCard } from '@/components/stock-card';
 import { groupByExpiry } from '@/lib/expiry';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
-import { useTicketEntry } from '@/lib/use-ticket-entry';
+import { useShoppingStatus } from '@/features/shopping/use-shopping-status';
 import { usePendingSort } from '@/features/notifications/use-pending-sort';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
@@ -59,20 +59,22 @@ function GuideCard({ title, text, children }: { title: string; text: string; chi
 export default function Home() {
   const { t } = useTranslation('home');
   const router = useRouter();
-  const openTicket = useTicketEntry();
   const icons = useIconColors();
   const { data: household } = useQuery(trpc.household.getCurrent.queryOptions());
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
 
   const entries = useStockEntries();
+  // También se recarga (esqueleto) cuando el inventario cambia por algo hecho fuera de esta pantalla.
+  const { isFetching: refreshingStock } = useQuery(trpc.stock.list.queryOptions());
   const [selected, setSelected] = useState<StockEntry | null>(null);
   const { expired, upcoming } = useMemo(() => groupByExpiry(entries ?? []), [entries]);
   const pendingSort = usePendingSort();
 
   const hasStores = (stores?.length ?? 0) > 0;
-  const loadingInventory = entries === undefined;
+  const loadingInventory = entries === undefined || refreshingStock;
   const hasInventory = (entries?.length ?? 0) > 0;
   const noStores = stores?.length === 0;
+  const { shopping: shoppingNow, toSort } = useShoppingStatus();
 
   return (
     <Screen withBottomInset={false}>
@@ -99,22 +101,57 @@ export default function Home() {
           </Pressable>
         </View>
 
+        {shoppingNow.length > 0 ? (
+          <Section title={t('shoppingNow')}>
+            <View className="gap-2 px-6">
+              {shoppingNow.map((store) => (
+                <Pressable
+                  key={store.id}
+                  onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: store.id } })}
+                  className="flex-row items-center gap-3 rounded-xl bg-green-100 px-4 py-3.5 dark:bg-green-950">
+                  <ShoppingCart size={20} color="#16a34a" />
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-base font-semibold text-green-800 dark:text-green-200" numberOfLines={1}>
+                      {t('shoppingAt', { name: store.name })}
+                    </Text>
+                    <Text className="text-sm text-green-700 dark:text-green-300">
+                      {t('shoppingProgress', { done: store.inCart, total: store.pending })}
+                    </Text>
+                  </View>
+                  <ChevronRight size={18} color="#16a34a" />
+                </Pressable>
+              ))}
+            </View>
+          </Section>
+        ) : null}
+
+        {toSort.length > 0 ? (
+          <Section title={t('toManage')}>
+            <View className="gap-2 px-6">
+              {toSort.map((store) => (
+                <Pressable
+                  key={store.id}
+                  onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: store.id } })}
+                  className="flex-row items-center gap-3 rounded-xl bg-blue-100 px-4 py-3.5 dark:bg-blue-950">
+                  <PackageCheck size={20} color="#2563eb" />
+                  <View className="flex-1 gap-0.5">
+                    <Text className="text-base font-semibold text-blue-800 dark:text-blue-200" numberOfLines={1}>
+                      {store.name}
+                    </Text>
+                    <Text className="text-sm text-blue-700 dark:text-blue-300">
+                      {t('toManageCount', { count: store.drafts })}
+                    </Text>
+                  </View>
+                  <ChevronRight size={18} color="#2563eb" />
+                </Pressable>
+              ))}
+            </View>
+          </Section>
+        ) : null}
+
         {noStores ? (
           <GuideCard title={t('firstStoreTitle')} text={t('firstStoreText')}>
             <ActionButton label={t('firstStoreButton')} onPress={() => router.push('/create-store')} />
-          </GuideCard>
-        ) : null}
-
-        {hasStores && !loadingInventory && !hasInventory ? (
-          <GuideCard title={t('emptyInventoryTitle')} text={t('emptyInventoryText')}>
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <ActionButton icon={Mic} label={t('speak')} onPress={() => router.push('/voice')} />
-              </View>
-              <View className="flex-1">
-                <ActionButton icon={Receipt} label={t('ticket')} onPress={openTicket} />
-              </View>
-            </View>
           </GuideCard>
         ) : null}
 
@@ -132,13 +169,13 @@ export default function Home() {
           </Section>
         ) : null}
 
-        {hasInventory && expired.length > 0 ? (
+        {!loadingInventory && hasInventory && expired.length > 0 ? (
           <Section title={t('expired')}>
             <Carousel entries={expired} onSelect={setSelected} />
           </Section>
         ) : null}
 
-        {hasInventory ? (
+        {!loadingInventory && hasInventory ? (
           <Section
             title={t('soon')}
             actionLabel={t('seeAll')}

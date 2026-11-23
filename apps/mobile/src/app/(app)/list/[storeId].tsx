@@ -1,15 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ShoppingCart, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Pressable, Text, View } from 'react-native';
 
+import { ActionButton } from '@/components/action-button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
 import { Skeleton } from '@/components/skeleton';
 import { AddToList } from '@/features/shopping/add-to-list';
 import { ListRow } from '@/features/shopping/list-row';
 import { ListSuggestions } from '@/features/shopping/list-suggestions';
+import { ShopRow } from '@/features/shopping/shop-row';
 import { useShoppingList } from '@/features/shopping/use-shopping-list';
 import { trpc } from '@/lib/trpc';
+import { useIconColors } from '@/lib/use-icon-colors';
 
 type Line = { id: string; name: string; emoji: string | null; quantity: number };
 
@@ -31,13 +38,22 @@ export default function ShoppingListScreen() {
   const { t } = useTranslation('shopping');
   const { t: tc } = useTranslation('common');
   const router = useRouter();
+  const icons = useIconColors();
   const { storeId } = useLocalSearchParams<{ storeId: string }>();
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
   const list = useShoppingList(storeId);
 
-  const total = list.items?.length ?? 0;
+  // Línea con el menú abierto y línea pendiente de confirmar que se quita.
+  const [menuLine, setMenuLine] = useState<{ id: string; name: string } | null>(null);
+  const [removeLine, setRemoveLine] = useState<{ id: string; name: string } | null>(null);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
-  const renderLines = (lines: Line[]) =>
+  const total = list.items?.length ?? 0;
+  const ready = !list.loading && store !== undefined;
+  const shopping = store?.shopping ?? false;
+
+  const renderPrepare = (lines: Line[]) =>
     lines.map((item) => (
       <ListRow
         key={item.id}
@@ -48,43 +64,70 @@ export default function ShoppingListScreen() {
       />
     ));
 
+  const renderShop = (lines: NonNullable<typeof list.items>) =>
+    lines.map((item) => (
+      <ShopRow
+        key={item.id}
+        item={item}
+        onToggle={() => list.toggleInCart(item.id, !item.inCart)}
+        onMenu={() => setMenuLine({ id: item.id, name: item.name })}
+        onExpiry={(expiresOn) => list.setExpiry(item.id, expiresOn)}
+        removing={list.removing.includes(item.id)}
+      />
+    ));
+
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ gap: 24, padding: 24 }} keyboardShouldPersistTaps="handled">
-        <View className="flex-row items-start justify-between gap-4">
-          <View className="flex-1 gap-0.5">
-            {store ? (
-              <Text className="text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
-                {store.name}
-              </Text>
-            ) : (
-              <Skeleton className="h-8 w-44 rounded-lg" />
-            )}
-            {list.items ? (
-              <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-                {t('listCount', { count: total })}
-              </Text>
-            ) : null}
+      <View className="gap-4 px-6 pb-3 pt-6" style={{ zIndex: 20 }}>
+  <View className="flex-row items-start justify-between gap-4">
+    <View className="flex-1 gap-1">
+      <View className="flex-row items-center gap-2">
+        {store ? (
+          <Text className="shrink text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
+            {store.name}
+          </Text>
+        ) : (
+          <Skeleton className="h-8 w-44 rounded-lg" />
+        )}
+        {shopping ? (
+          <View className="rounded-full bg-green-100 px-2.5 py-1 dark:bg-green-950">
+            <Text className="text-xs font-medium text-green-700 dark:text-green-300">{t('statusPill')}</Text>
           </View>
-          <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
-          </Pressable>
-        </View>
+        ) : null}
+      </View>
+      {list.items && store ? (
+        <Text className="text-sm text-neutral-500 dark:text-neutral-400">
+          {shopping
+            ? t('shoppingProgress', { done: list.inCart.length, total })
+            : t('listCount', { count: total })}
+        </Text>
+      ) : null}
+    </View>
+    <Pressable onPress={() => router.back()} hitSlop={8}>
+      <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
+    </Pressable>
+  </View>
 
-        <ListSuggestions
-          items={list.suggestions}
-          onAccept={list.acceptSuggestion}
-          onDismiss={list.dismissSuggestion}
-        />
+  <AddToList
+    suggestable={list.suggestable}
+    onAddNames={list.addNames}
+    onAddExisting={list.addExisting}
+    adding={list.adding}
+  />
 
-        <AddToList
-          suggestable={list.suggestable}
-          onAddNames={list.addNames}
-          onAddExisting={list.addExisting}
-          adding={list.adding}
-        />
+      </View>
 
-        {list.loading ? (
+      <ScrollView contentContainerStyle={{ gap: 24, paddingHorizontal: 24, paddingBottom: 48, paddingTop: 12 }} keyboardShouldPersistTaps="handled">
+        {ready && !shopping ? (
+          <ListSuggestions
+            items={list.suggestions}
+            loading={list.suggestionsLoading}
+            onAccept={list.acceptSuggestion}
+            onDismiss={list.dismissSuggestion}
+          />
+        ) : null}
+
+        {!ready ? (
           <View className="gap-2">
             {[0, 1, 2, 3].map((i) => (
               <Skeleton key={i} className="h-14 rounded-xl" />
@@ -95,24 +138,140 @@ export default function ShoppingListScreen() {
             <Text className="text-base font-medium text-black dark:text-white">{t('listEmptyTitle')}</Text>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('listEmptyText')}</Text>
           </View>
+        ) : shopping ? (
+          <>
+            {list.pending.length > 0 ? (
+              <View className="gap-3">
+                <SectionTitle label={t('toGrab')} count={list.pending.length} />
+                <View className="gap-2">{renderShop(list.pending)}</View>
+              </View>
+            ) : null}
+
+            {list.inCart.length > 0 ? (
+              <View className="gap-3">
+                <SectionTitle label={t('inCartTitle')} count={list.inCart.length} />
+                <View className="gap-2">{renderShop(list.inCart)}</View>
+              </View>
+            ) : null}
+          </>
         ) : (
           <>
             {list.associated.length > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('yourProducts')} count={list.associated.length} />
-                <View className="gap-2">{renderLines(list.associated)}</View>
+                <View className="gap-2">{renderPrepare(list.associated)}</View>
               </View>
             ) : null}
 
             {list.loose.length > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('others')} count={list.loose.length} hint={t('othersHint')} />
-                <View className="gap-2">{renderLines(list.loose)}</View>
+                <View className="gap-2">{renderPrepare(list.loose)}</View>
               </View>
             ) : null}
           </>
         )}
+
+        {ready && total > 0 && !shopping ? (
+          <View className="gap-2">
+            {list.startFailed ? <Text className="text-sm text-red-600">{t('startError')}</Text> : null}
+            <ActionButton
+              icon={ShoppingCart}
+              label={t('startShopping')}
+              onPress={list.startShopping}
+              loading={list.starting}
+            />
+          </View>
+        ) : null}
+
+        {ready && shopping ? (
+          <View className="gap-3">
+            {list.inCart.length > 0 ? (
+              <ActionButton
+                label={t('finishShopping')}
+                onPress={() => {
+                  list.resetFinish();
+                  setConfirmFinish(true);
+                }}
+                loading={list.finishing}
+              />
+            ) : null}
+            <Pressable
+              onPress={() => {
+                if (list.inCart.length > 0) {
+                  list.resetCancel();
+                  setConfirmCancel(true);
+                } else {
+                  list.cancelShopping();
+                }
+              }}
+              disabled={list.cancelling}
+              hitSlop={8}
+              className="items-center py-2">
+              {list.cancelling ? (
+                <ActivityIndicator />
+              ) : (
+                <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('cancelShopping')}</Text>
+              )}
+            </Pressable>
+          </View>
+        ) : null}
       </ScrollView>
+
+      <Sheet visible={menuLine !== null} title={menuLine?.name ?? ''} onClose={() => setMenuLine(null)}>
+        <Pressable
+          onPress={() => {
+            setRemoveLine(menuLine);
+            setMenuLine(null);
+          }}
+          accessibilityRole="button"
+          className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800">
+          <Trash2 size={20} color="#dc2626" />
+          <Text className="text-base text-red-600 dark:text-red-400">{t('dontWant')}</Text>
+        </Pressable>
+      </Sheet>
+
+      <ConfirmDialog
+        visible={removeLine !== null}
+        title={t('removeTitle', { name: removeLine?.name ?? '' })}
+        message={t('removeMessage')}
+        confirmLabel={t('removeConfirm')}
+        cancelLabel={t('cancel')}
+        onCancel={() => setRemoveLine(null)}
+        onConfirm={() => {
+          if (removeLine) list.remove(removeLine.id);
+          setRemoveLine(null);
+        }}
+      />
+
+      <ConfirmDialog
+        visible={confirmFinish}
+        tone="default"
+        title={t('finishTitle')}
+        message={
+          list.pending.length > 0
+            ? t('finishMessagePending', { n: list.pending.length })
+            : t('finishMessage', { n: list.inCart.length })
+        }
+        confirmLabel={t('finishConfirm')}
+        cancelLabel={t('keepShopping')}
+        loading={list.finishing}
+        errorText={list.finishFailed ? t('finishError') : null}
+        onCancel={() => setConfirmFinish(false)}
+        onConfirm={() => list.finish(() => setConfirmFinish(false))}
+      />
+
+      <ConfirmDialog
+        visible={confirmCancel}
+        title={t('cancelTitle')}
+        message={t('cancelMessage')}
+        confirmLabel={t('cancelConfirm')}
+        cancelLabel={t('keepShopping')}
+        loading={list.cancelling}
+        errorText={list.cancelFailed ? t('cancelError') : null}
+        onCancel={() => setConfirmCancel(false)}
+        onConfirm={() => list.cancelShopping(() => setConfirmCancel(false))}
+      />
     </Screen>
   );
 }

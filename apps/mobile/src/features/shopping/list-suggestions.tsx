@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { QuantityStepper } from '@/components/quantity-stepper';
+import { Skeleton } from '@/components/skeleton';
 import { useIconColors } from '@/lib/use-icon-colors';
 
 export type ListSuggestion = { id: string; name: string; emoji: string | null };
 
 type Props = {
   items: ListSuggestion[];
+  loading?: boolean;
   onAccept: (productId: string, quantity: number) => void;
   onDismiss: (productId: string) => void;
 };
@@ -58,10 +60,22 @@ function SuggestionCard({
 }
 
 // Lo que se te ha acabado y es de este súper. Se puede plegar para que no estorbe.
-export function ListSuggestions({ items, onAccept, onDismiss }: Props) {
+export function ListSuggestions({ items, loading = false, onAccept, onDismiss }: Props) {
   const { t } = useTranslation('shopping');
   const icons = useIconColors();
   const [open, setOpen] = useState(true);
+
+  if (loading) {
+    return (
+      <View className="gap-3">
+        <Skeleton className="h-5 w-32 rounded-md" />
+        <View className="flex-row gap-3">
+          <Skeleton className="h-36 w-48 rounded-2xl" />
+          <Skeleton className="h-36 w-48 rounded-2xl" />
+        </View>
+      </View>
+    );
+  }
 
   if (items.length === 0) return null;
 

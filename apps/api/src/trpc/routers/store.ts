@@ -11,6 +11,7 @@ export const storeRouter = router({
         id: store.id,
         name: store.name,
         products: count(product.id),
+        shopping: sql<boolean>`${store.shoppingStartedAt} is not null`,
         // Líneas apuntadas todavía por comprar, las que ya van en el carro y las compradas
         // que aún no se han ordenado.
         pending: sql<number>`(
@@ -38,7 +39,12 @@ export const storeRouter = router({
     .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       const [row] = await ctx.db
-        .select({ id: store.id, name: store.name, productCount: count(product.id) })
+        .select({
+          id: store.id,
+          name: store.name,
+          productCount: count(product.id),
+          shopping: sql<boolean>`${store.shoppingStartedAt} is not null`,
+        })
         .from(store)
         .leftJoin(product, eq(product.storeId, store.id))
         .where(and(eq(store.id, input.id), eq(store.householdId, ctx.household.id)))
@@ -127,6 +133,6 @@ export const storeRouter = router({
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })
       }
 
-      return { ...created, products: 0, pending: 0, inCart: 0, drafts: 0 }
+      return { ...created, products: 0, shopping: false, pending: 0, inCart: 0, drafts: 0 }
     }),
 })

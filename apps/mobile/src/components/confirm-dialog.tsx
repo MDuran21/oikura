@@ -42,19 +42,19 @@ export function ConfirmDialog({
             <Pressable
               onPress={onCancel}
               disabled={loading}
-              className="flex-1 items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800">
-              <Text className="text-base font-semibold text-black dark:text-white">{cancelLabel}</Text>
+              className="flex-1 items-center justify-center rounded-xl bg-neutral-100 px-3 py-3 dark:bg-neutral-800">
+              <Text className="text-center text-base font-semibold text-black dark:text-white">{cancelLabel}</Text>
             </Pressable>
             <Pressable
               onPress={onConfirm}
               disabled={loading}
-              className={`flex-1 items-center rounded-xl py-3 ${
+              className={`flex-1 items-center justify-center rounded-xl px-3 py-3 ${
                 danger ? 'bg-red-600' : 'border border-neutral-300 bg-white dark:border-white'
               } ${loading ? 'opacity-50' : ''}`}>
               {loading ? (
                 <ActivityIndicator color={danger ? '#fff' : '#000'} />
               ) : (
-                <Text className={`text-base font-semibold ${danger ? 'text-white' : 'text-black'}`}>
+                <Text className={`text-center text-base font-semibold ${danger ? 'text-white' : 'text-black'}`}>
                   {confirmLabel}
                 </Text>
               )}

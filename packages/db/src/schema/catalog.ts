@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgEnum,
@@ -27,6 +28,8 @@ export const store = pgTable(
       .notNull()
       .references(() => household.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    // Cuándo se pulsó "Empezar compra". Con valor, la lista está en modo comprando.
+    shoppingStartedAt: timestamp('shopping_started_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (t) => [uniqueIndex('store_household_name_uq').on(t.householdId, t.name)],
@@ -116,6 +119,8 @@ export const listItem = pgTable(
     normalizedName: text('normalized_name').notNull(),
     quantity: integer('quantity').default(1).notNull(),
     inCart: boolean('in_cart').default(false).notNull(),
+    // Caducidad apuntada en la tienda para esta línea (opcional); se usa al ordenar la compra.
+    expiresOn: date('expires_on', { mode: 'string' }),
     purchasedAt: timestamp('purchased_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },

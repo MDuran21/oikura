@@ -38,5 +38,11 @@
     "emptyText": "When you run out of something you have at home, it will show up here."
   },
   "pendingSortTitle": "Some products are left to put away",
-  "pendingSortText": "After shopping, they still need sorting so they land properly in your inventory."
+  "pendingSortText": "After shopping, they still need sorting so they land properly in your inventory.",
+  "shoppingNow": "Shopping now",
+  "shoppingAt": "Shopping at {{name}}",
+  "shoppingProgress": "{{done}} of {{total}} in the cart",
+  "toManage": "Products to sort out",
+  "toManageCount_one": "{{count}} product not yet added to the inventory",
+  "toManageCount_other": "{{count}} products not yet added to the inventory"
 }

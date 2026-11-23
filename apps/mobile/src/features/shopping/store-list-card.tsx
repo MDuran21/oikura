@@ -1,11 +1,16 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { BellRing } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { notifyNow } from '@/lib/notifications';
+import { useIconColors } from '@/lib/use-icon-colors';
+
 type ListStatus = 'writing' | 'shopping' | 'review';
 
-type StoreList = { id: string; name: string; pending: number; inCart: number; drafts: number };
+type StoreList = { id: string; name: string; shopping: boolean; pending: number; inCart: number; drafts: number };
 
 const STATUS_STYLES: Record<ListStatus, { box: string; text: string }> = {
   writing: { box: 'bg-neutral-200 dark:bg-neutral-700', text: 'text-neutral-700 dark:text-neutral-200' },
@@ -19,10 +24,10 @@ const STATUS_LABELS = {
   review: 'statusReview',
 } as const satisfies Record<ListStatus, string>;
 
-// El estado se deduce de los datos: con productos en el carro se está comprando; con stock
-// recién comprado sin confirmar toca ordenar; si no, solo se va apuntando.
+// Comprando si se pulsó "Empezar compra"; si no, por ordenar cuando hay compra sin ordenar;
+// y si no, solo se va apuntando.
 function statusOf(list: StoreList): ListStatus {
-  return list.inCart > 0 ? 'shopping' : list.drafts > 0 ? 'review' : 'writing';
+  return list.shopping ? 'shopping' : list.drafts > 0 ? 'review' : 'writing';
 }
 
 function StatusPill({ status }: { status: ListStatus }) {
@@ -53,7 +58,22 @@ function Count({ value }: { value: number }) {
 export function StoreListCard({ list }: { list: StoreList }) {
   const { t } = useTranslation('shopping');
   const router = useRouter();
+  const icons = useIconColors();
   const status = statusOf(list);
+
+  // "Avisar al hogar": solo mientras se prepara la lista y ya hay algo apuntado.
+  const [confirming, setConfirming] = useState(false);
+  const [denied, setDenied] = useState(false);
+  const canNotify = status === 'writing' && list.pending > 0;
+
+  const notify = async () => {
+    setConfirming(false);
+    const result = await notifyNow(
+      t('notifyContentTitle', { store: list.name }),
+      t('notifyContentBody'),
+    );
+    setDenied(result === 'denied');
+  };
 
   return (
     <View className="gap-3">
@@ -83,6 +103,28 @@ export function StoreListCard({ list }: { list: StoreList }) {
           </Row>
         ) : null}
       </Pressable>
+
+      {canNotify ? (
+        <Pressable
+          onPress={() => setConfirming(true)}
+          accessibilityRole="button"
+          className="flex-row items-center justify-center gap-2 rounded-xl border border-neutral-200 py-2.5 dark:border-neutral-700">
+          <BellRing size={16} color={icons.muted} />
+          <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-200">{t('notifyHousehold')}</Text>
+        </Pressable>
+      ) : null}
+      {denied ? <Text className="text-sm text-red-600">{t('notifyDenied')}</Text> : null}
+
+      <ConfirmDialog
+        visible={confirming}
+        tone="default"
+        title={t('notifyTitle')}
+        message={t('notifyMessage', { store: list.name })}
+        confirmLabel={t('notifyConfirm')}
+        cancelLabel={t('cancel')}
+        onCancel={() => setConfirming(false)}
+        onConfirm={notify}
+      />
     </View>
   );
 }
