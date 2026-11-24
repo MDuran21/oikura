@@ -13,7 +13,7 @@ export type InventoryEntry = {
 
 export type SortKey = 'expiry' | 'name' | 'recent';
 export type StateFilter = 'opened' | 'frozen' | 'draft';
-export type ExpiryFilter = 'expired' | 'soon' | 'noDate';
+export type ExpiryFilter = 'expired' | 'soon' | 'later' | 'noDate';
 
 export type Filters = {
   locations: string[];

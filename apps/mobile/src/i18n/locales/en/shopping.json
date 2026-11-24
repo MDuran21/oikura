@@ -170,5 +170,18 @@
   "datePast": "The date can't be before today",
   "dateFar": "The date can't be more than 10 years from today",
   "dateInvalid": "Invalid date",
-  "searchError": "Couldn't search. Tap to retry."
+  "searchError": "Couldn't search. Tap to retry.",
+  "storeSearch": "Search products",
+  "productFiltersTitle": "Filters",
+  "productFilters": "Filters",
+  "filterEdible": "Product type",
+  "filterShelfLife": "Default expiry days",
+  "filterOpenedLife": "Expiry days after opening",
+  "filterWith": "With",
+  "filterWithout": "Without",
+  "filterClear": "Clear",
+  "filterDone": "Done",
+  "noProductMatches": "No products match the search or filters.",
+  "storesSearch": "Search baskets",
+  "noStoreMatches": "No basket matches the search."
 }

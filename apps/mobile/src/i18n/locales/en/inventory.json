@@ -32,6 +32,7 @@
     "draft": "Draft",
     "expired": "Already expired",
     "soon": "Expiring soon",
+    "later": "Expires much later",
     "noDate": "No date"
   },
   "add": {

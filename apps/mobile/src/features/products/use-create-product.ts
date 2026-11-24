@@ -24,7 +24,7 @@ export function useCreateProduct() {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey() }),
-          queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() }),
         ]);
       },
     }),

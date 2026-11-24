@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 import { and, asc, count, eq, inArray, ne, product, sql, stockItem, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
+import { matchesAll, searchable, searchTokens } from '../search'
 
 export const storeRouter = router({
   // Cestas del hogar con cuántos productos tienen y cuántos están pendientes en su lista.
@@ -33,6 +34,41 @@ export const storeRouter = router({
       .groupBy(store.id)
       .orderBy(asc(store.name)),
   ),
+
+  // Búsqueda paginada de cestas por letras del nombre: cada palabra escrita tiene que aparecer.
+  search: householdProcedure
+    .input(
+      z.object({
+        query: z.string().max(80).default(''),
+        limit: z.number().int().min(1).max(50).default(20),
+        cursor: z.number().int().min(0).nullish(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const offset = input.cursor ?? 0
+      const tokens = searchTokens(input.query)
+      const prefix = tokens.join(' ')
+
+      const rows = await ctx.db
+        .select({ id: store.id, name: store.name, products: count(product.id) })
+        .from(store)
+        .leftJoin(product, eq(product.storeId, store.id))
+        .where(and(eq(store.householdId, ctx.household.id), ...matchesAll(store.name, tokens)))
+        .groupBy(store.id)
+        .orderBy(
+          ...(prefix ? [sql`(${searchable(store.name)} like ${`${prefix}%`}) desc`] : []),
+          asc(store.name),
+          asc(store.id),
+        )
+        .limit(input.limit + 1)
+        .offset(offset)
+
+      const hasMore = rows.length > input.limit
+      return {
+        items: hasMore ? rows.slice(0, input.limit) : rows,
+        nextCursor: hasMore ? offset + input.limit : null,
+      }
+    }),
 
   // Una cesta con cuántos moldes tiene (para la página de detalle).
   get: householdProcedure

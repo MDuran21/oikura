@@ -1,23 +1,20 @@
-import { ArrowUpDown, Search, SlidersHorizontal } from 'lucide-react-native';
+import { ArrowUpDown, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { Chip } from '@/components/chip';
 import { useIconColors } from '@/lib/use-icon-colors';
 import type { SortKey } from '@/lib/inventory-view';
-
-import type { ActiveFilter } from './use-inventory-view';
 
 type Props = {
   query: string;
   onQueryChange: (value: string) => void;
   sort: SortKey;
   activeCount: number;
-  activeFilters: ActiveFilter[];
-  onRemoveFilter: (filter: ActiveFilter) => void;
   onOpenSort: () => void;
   onOpenFilters: () => void;
+  // Quita todos los filtros de golpe (la X dentro del botón, solo con filtros activos).
+  onClearFilters: () => void;
 };
 
 function ToolbarButton({ onPress, children }: { onPress: () => void; children: ReactNode }) {
@@ -28,23 +25,18 @@ function ToolbarButton({ onPress, children }: { onPress: () => void; children: R
   );
 }
 
-// Buscador, botones de ordenar y filtrar, y los filtros activos como etiquetas que se pueden quitar.
+// Buscador y botones de ordenar y filtrar (el botón de filtros lleva el número de filtros activos).
 export function InventoryToolbar({
   query,
   onQueryChange,
   sort,
   activeCount,
-  activeFilters,
-  onRemoveFilter,
   onOpenSort,
   onOpenFilters,
+  onClearFilters,
 }: Props) {
   const { t } = useTranslation('inventory');
   const icons = useIconColors();
-
-  // Ubicación y cesta se muestran con su nombre; estado y caducidad, traducidos.
-  const labelOf = ({ group, value }: ActiveFilter) =>
-    group === 'states' || group === 'expiry' ? t(`filters.${value}`) : value;
 
   return (
     <View className="gap-3">
@@ -75,21 +67,17 @@ export function InventoryToolbar({
             {t('filters.button')}
             {activeCount > 0 ? ` (${activeCount})` : ''}
           </Text>
+          {activeCount > 0 ? (
+            <Pressable
+              onPress={onClearFilters}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t('filters.clear')}>
+              <X size={16} color={icons.muted} />
+            </Pressable>
+          ) : null}
         </ToolbarButton>
       </View>
-
-      {activeFilters.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-          {activeFilters.map((filter) => (
-            <Chip
-              key={`${filter.group}-${filter.value}`}
-              label={`${labelOf(filter)}  ✕`}
-              selected
-              onPress={() => onRemoveFilter(filter)}
-            />
-          ))}
-        </ScrollView>
-      ) : null}
     </View>
   );
 }

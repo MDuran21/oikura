@@ -69,7 +69,7 @@ export const stockRouter = router({
         locations: z.array(z.string().max(80)).max(50).default([]),
         stores: z.array(z.string().max(80)).max(50).default([]),
         states: z.array(z.enum(['opened', 'frozen', 'draft'])).max(3).default([]),
-        expiry: z.array(z.enum(['expired', 'soon', 'noDate'])).max(3).default([]),
+        expiry: z.array(z.enum(['expired', 'soon', 'later', 'noDate'])).max(4).default([]),
         // El "hoy" del móvil, para que caducado / caduca pronto sea en su zona horaria.
         today: z.string().regex(ISO_DATE),
         limit: z.number().int().min(1).max(50).default(30),
@@ -91,7 +91,9 @@ export const stockRouter = router({
             ? isNull(stockItem.expiresOn)
             : e === 'expired'
               ? sql`${stockItem.expiresOn} < ${today}`
-              : sql`${stockItem.expiresOn} between ${today} and ${today} + ${UPCOMING_WINDOW_DAYS}`,
+              : e === 'later'
+                ? sql`${stockItem.expiresOn} > ${today} + ${UPCOMING_WINDOW_DAYS}::int`
+                : sql`${stockItem.expiresOn} between ${today} and ${today} + ${UPCOMING_WINDOW_DAYS}::int`,
         ),
       )
 

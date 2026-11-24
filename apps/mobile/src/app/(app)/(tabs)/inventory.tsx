@@ -48,21 +48,15 @@ export default function Inventory() {
           onQueryChange={view.setQuery}
           sort={view.sort}
           activeCount={view.activeCount}
-          activeFilters={view.activeFilters}
-          onRemoveFilter={(f) => view.toggleFilter(f.group, f.value)}
           onOpenSort={() => setSheet('sort')}
           onOpenFilters={() => setSheet('filters')}
+          onClearFilters={view.clearFilters}
         />
       </View>
 
-      {view.refreshing && view.items ? (
-        <View className="items-center pb-2">
-          <ActivityIndicator size="small" />
-        </View>
-      ) : null}
-
       <FlatList
-        data={view.items ?? []}
+        // Mientras se busca o filtra, la lista se sustituye por skeletons.
+        data={view.refreshing ? [] : (view.items ?? [])}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: TabContentPadding }}
@@ -71,9 +65,9 @@ export default function Inventory() {
         ListFooterComponent={view.loadingMore ? <ActivityIndicator className="py-4" /> : undefined}
         ItemSeparatorComponent={() => <View className="mx-6 h-px bg-neutral-200 dark:bg-neutral-800" />}
         ListEmptyComponent={
-          view.loading ? (
+          view.loading || view.refreshing ? (
             <View className="gap-2 px-6 py-3">
-              {[0, 1, 2, 3, 4].map((i) => (
+              {Array.from({ length: 10 }, (_, i) => i).map((i) => (
                 <Skeleton key={i} className="h-12 rounded-xl" />
               ))}
             </View>
@@ -98,9 +92,10 @@ export default function Inventory() {
         filters={view.filters}
         locationOptions={(locations ?? []).map((l) => l.name)}
         storeOptions={(stores ?? []).map((s) => s.name)}
-        activeCount={view.activeCount}
-        onToggle={view.toggleFilter}
-        onClear={view.clearFilters}
+        onApply={(filters) => {
+          view.setFilters(filters);
+          closeSheet();
+        }}
         onClose={closeSheet}
       />
       <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />

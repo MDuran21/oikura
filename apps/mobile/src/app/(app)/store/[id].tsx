@@ -1,15 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Search, SlidersHorizontal } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
+import {
+  ProductFiltersSheet,
+  countProductFilters,
+  type ProductFilters,
+} from '@/features/products/product-filters-sheet';
 import { useProductSearch } from '@/features/products/use-product-search';
+import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 
 const PAGE_SIZE = 30;
+const SKELETONS = 9;
 
 export default function StoreDetail() {
   const { t } = useTranslation('shopping');
@@ -18,8 +27,15 @@ export default function StoreDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id }));
-  // Los productos de la cesta, de página en página: se cargan más al acercarte al final.
-  const products = useProductSearch('', { storeId: id, pageSize: PAGE_SIZE });
+  const icons = useIconColors();
+  const [text, setText] = useState('');
+  const [filters, setFilters] = useState<ProductFilters>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = countProductFilters(filters);
+  // Los productos de la cesta, buscados y filtrados en el servidor, de página en página.
+  const products = useProductSearch(text, { storeId: id, pageSize: PAGE_SIZE, ...filters });
+  // Primera carga, o buscando / filtrando: la lista se sustituye por skeletons.
+  const showSkeleton = products.loading || products.refreshing;
 
   const header = (
     <View className="gap-6 pb-3">
@@ -51,14 +67,42 @@ export default function StoreDetail() {
           />
         </View>
       </View>
-      <Text className="text-lg font-semibold text-black dark:text-white">{t('storeProducts')}</Text>
+      <View className="gap-3">
+        <Text className="text-lg font-semibold text-black dark:text-white">{t('storeProducts')}</Text>
+        <View className="flex-row gap-2">
+          <View className="flex-1 justify-center">
+            <View className="absolute left-3 z-10">
+              <Search size={18} color={icons.muted} />
+            </View>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t('storeSearch')}
+              placeholderTextColor="#9ca3af"
+              autoCorrect={false}
+              className="rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+            />
+          </View>
+          <Pressable
+            onPress={() => setFiltersOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={t('productFilters')}
+            className="flex-row items-center gap-2 rounded-lg bg-neutral-100 px-3 dark:bg-neutral-800">
+            <SlidersHorizontal size={16} color={icons.strong} />
+            <Text className="text-sm text-black dark:text-white">
+              {t('productFilters')}
+              {filterCount > 0 ? ` (${filterCount})` : ''}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 
   return (
     <Screen>
       <FlatList
-        data={products.items}
+        data={showSkeleton ? [] : products.items}
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ gap: 8, padding: 24 }}
         ListHeaderComponent={header}
@@ -73,9 +117,9 @@ export default function StoreDetail() {
           </View>
         )}
         ListEmptyComponent={
-          products.loading ? (
+          showSkeleton ? (
             <View className="gap-2">
-              {[0, 1, 2].map((i) => (
+              {Array.from({ length: SKELETONS }, (_, i) => i).map((i) => (
                 <Skeleton key={i} className="h-12 rounded-xl" />
               ))}
             </View>
@@ -84,10 +128,23 @@ export default function StoreDetail() {
               <Text className="text-base text-red-600">{t('searchError')}</Text>
             </Pressable>
           ) : (
-            <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('noProducts')}</Text>
+            <Text className="text-base text-neutral-500 dark:text-neutral-400">
+              {text.trim() === '' && filterCount === 0 ? t('noProducts') : t('noProductMatches')}
+            </Text>
           )
         }
         ListFooterComponent={products.loadingMore ? <ActivityIndicator className="py-3" /> : undefined}
+        keyboardShouldPersistTaps="handled"
+      />
+
+      <ProductFiltersSheet
+        visible={filtersOpen}
+        filters={filters}
+        onApply={(next) => {
+          setFilters(next);
+          setFiltersOpen(false);
+        }}
+        onClose={() => setFiltersOpen(false)}
       />
     </Screen>
   );

@@ -13,7 +13,7 @@ export function useStoreActions() {
   const [mode, setMode] = useState<Mode>(null);
 
   const close = () => setMode(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() });
 
   const rename = useMutation(
     trpc.store.rename.mutationOptions({

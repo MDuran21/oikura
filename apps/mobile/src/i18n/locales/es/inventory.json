@@ -32,6 +32,7 @@
     "draft": "Borrador",
     "expired": "Ya caducado",
     "soon": "Caduca pronto",
+    "later": "Caduca en bastante",
     "noDate": "Sin fecha"
   },
   "add": {

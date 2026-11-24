@@ -12,6 +12,9 @@ type Options = {
   excludeOnList?: boolean;
   excludeIds?: string[];
   suggestedFirst?: boolean;
+  category?: 'food' | 'non_food';
+  hasShelfLife?: boolean;
+  hasOpenedShelfLife?: boolean;
   // Resultados por página. En un desplegable basta con pocos; en una lista con scroll, más.
   pageSize?: number;
   // Por debajo de estas letras no se busca (0 = con el campo vacío lista todo, paginado).
@@ -24,7 +27,17 @@ type Options = {
 // mantiene los resultados anteriores mientras llegan los nuevos (sin parpadeos) y trae más al
 // llegar al final con `loadMore`.
 export function useProductSearch(text: string, options: Options = {}) {
-  const { pageSize = 20, minLength = 0, enabled = true, storeId, excludeOnList, suggestedFirst } = options;
+  const {
+    pageSize = 20,
+    minLength = 0,
+    enabled = true,
+    storeId,
+    excludeOnList,
+    suggestedFirst,
+    category,
+    hasShelfLife,
+    hasOpenedShelfLife,
+  } = options;
   const typed = text.trim();
   const query = useDebounced(typed, DEBOUNCE_MS);
   // Ordenadas para que la misma exclusión no cree otra entrada en la caché.
@@ -40,6 +53,9 @@ export function useProductSearch(text: string, options: Options = {}) {
         storeId,
         excludeOnList,
         suggestedFirst,
+        category,
+        hasShelfLife,
+        hasOpenedShelfLife,
         excludeIds: excludeIds.length > 0 ? excludeIds : undefined,
         limit: pageSize,
       },

@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { EllipsisVertical } from 'lucide-react-native';
+import { EllipsisVertical, Search } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
@@ -11,40 +11,65 @@ import { TabContentPadding } from '@/constants/theme';
 import { StoreActions } from '@/features/stores/store-actions';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { useStoreActions } from '@/features/stores/use-store-actions';
-import { trpc } from '@/lib/trpc';
+import { useStoreSearch } from '@/features/stores/use-store-search';
 import { useIconColors } from '@/lib/use-icon-colors';
 
 export default function Stores() {
   const { t } = useTranslation('shopping');
   const router = useRouter();
-  const { data: stores } = useQuery(trpc.store.list.queryOptions());
+  const [text, setText] = useState('');
+  const search = useStoreSearch(text);
   const actions = useStoreActions();
   const icons = useIconColors();
 
   return (
     <Screen withBottomInset={false}>
       <FlatList
-        data={stores ?? []}
+        data={search.loading ? [] : search.items}
         keyExtractor={(store) => store.id}
         contentContainerStyle={{ gap: 8, paddingHorizontal: 24, paddingBottom: TabContentPadding }}
+        keyboardShouldPersistTaps="handled"
+        onEndReached={search.loadMore}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={search.loadingMore ? <ActivityIndicator className="py-3" /> : undefined}
         ListHeaderComponent={
+          <View className="gap-2 pb-4">
           <TabHeader
-            bottomSpace
             title={t('storesTitle')}
             subtitle={t('storesSubtitle')}
             helpTitle={t('howItWorks')}
             helpText={t('howItWorksText')}
-            action={stores ? <PlusButton label={t('newStore')} onPress={() => router.push('/create-store')} /> : null}
+            action={<PlusButton label={t('newStore')} onPress={() => router.push('/create-store')} />}
           />
+          <View className="justify-center">
+            <View className="absolute left-3 z-10">
+              <Search size={18} color={icons.muted} />
+            </View>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t('storesSearch')}
+              placeholderTextColor="#9ca3af"
+              autoCorrect={false}
+              className="rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+            />
+          </View>
+          </View>
         }
         ListEmptyComponent={
-          stores ? (
+          search.loading ? (
+            <StoreRowsSkeleton rows={6} />
+          ) : search.failed ? (
+            <Pressable onPress={search.retry} className="py-6">
+              <Text className="text-base text-red-600">{t('searchError')}</Text>
+            </Pressable>
+          ) : search.noStores ? (
             <View className="gap-1 py-6">
               <Text className="text-base font-medium text-black dark:text-white">{t('emptyTitle')}</Text>
               <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('emptyText')}</Text>
             </View>
           ) : (
-            <StoreRowsSkeleton />
+            <Text className="py-6 text-base text-neutral-500 dark:text-neutral-400">{t('noStoreMatches')}</Text>
           )
         }
         renderItem={({ item }) => (

@@ -23,7 +23,7 @@ export default function CreateStore() {
   const create = useMutation(
     trpc.store.create.mutationOptions({
       onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() });
+        await queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() });
         if (next === '/ticket') router.replace('/ticket');
         else router.back();
       },

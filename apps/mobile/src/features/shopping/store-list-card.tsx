@@ -16,7 +16,7 @@ type StoreList = { id: string; name: string; shopping: boolean; pending: number;
 const STATUS_STYLES: Record<ListStatus, { box: string; text: string }> = {
   writing: { box: 'bg-neutral-200 dark:bg-neutral-700', text: 'text-neutral-700 dark:text-neutral-200' },
   shopping: { box: 'bg-green-100 dark:bg-green-950', text: 'text-green-700 dark:text-green-300' },
-  review: { box: 'bg-amber-100 dark:bg-amber-950', text: 'text-amber-700 dark:text-amber-300' },
+  review: { box: 'bg-blue-100 dark:bg-blue-950', text: 'text-blue-700 dark:text-blue-300' },
 };
 
 const STATUS_LABELS = {

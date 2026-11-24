@@ -170,5 +170,18 @@
   "datePast": "La fecha no puede ser anterior a hoy",
   "dateFar": "La fecha no puede pasar de 10 años desde hoy",
   "dateInvalid": "Fecha no válida",
-  "searchError": "No se ha podido buscar. Toca para reintentar."
+  "searchError": "No se ha podido buscar. Toca para reintentar.",
+  "storeSearch": "Buscar productos",
+  "productFiltersTitle": "Filtros",
+  "productFilters": "Filtros",
+  "filterEdible": "Tipo de producto",
+  "filterShelfLife": "Días de caducidad por defecto",
+  "filterOpenedLife": "Días de caducidad tras abrir",
+  "filterWith": "Con",
+  "filterWithout": "Sin",
+  "filterClear": "Limpiar",
+  "filterDone": "Listo",
+  "noProductMatches": "Ningún producto coincide con la búsqueda o los filtros.",
+  "storesSearch": "Buscar cestas",
+  "noStoreMatches": "Ninguna cesta coincide con la búsqueda."
 }

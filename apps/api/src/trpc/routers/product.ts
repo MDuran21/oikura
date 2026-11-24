@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, listItem, location, notInArray, product, sql, store } from '@oikura/db'
+import { and, asc, eq, isNotNull, isNull, listItem, location, notInArray, product, sql, store } from '@oikura/db'
 import { parseProductVoice } from '../../ai/parse-product-voice'
 import { cleanEmoji, suggestEmojis } from '../../ai/suggest-emoji'
 import { householdProcedure, router } from '../init'
@@ -47,6 +47,10 @@ export const productRouter = router({
         excludeOnList: z.boolean().optional(),
         excludeIds: z.array(z.string().uuid()).max(100).optional(),
         suggestedFirst: z.boolean().optional(),
+        category: z.enum(['food', 'non_food']).optional(),
+        // true: solo los que tienen esa duración puesta; false: solo los que no.
+        hasShelfLife: z.boolean().optional(),
+        hasOpenedShelfLife: z.boolean().optional(),
         limit: z.number().int().min(1).max(50).default(20),
         // Posición de la página (offset). La pone sola la paginación infinita.
         cursor: z.number().int().min(0).nullish(),
@@ -77,6 +81,17 @@ export const productRouter = router({
             eq(product.householdId, ctx.household.id),
             input.storeId ? eq(product.storeId, input.storeId) : undefined,
             ...matchesAll(product.name, tokens),
+            input.category ? eq(product.category, input.category) : undefined,
+            input.hasShelfLife === undefined
+              ? undefined
+              : input.hasShelfLife
+                ? isNotNull(product.shelfLifeDays)
+                : isNull(product.shelfLifeDays),
+            input.hasOpenedShelfLife === undefined
+              ? undefined
+              : input.hasOpenedShelfLife
+                ? isNotNull(product.openedShelfLifeDays)
+                : isNull(product.openedShelfLifeDays),
             input.excludeIds && input.excludeIds.length > 0 ? notInArray(product.id, input.excludeIds) : undefined,
             input.excludeOnList
               ? sql`not exists (select 1 from ${listItem} where ${listItem.productId} = ${product.id} and ${listItem.purchasedAt} is null)`

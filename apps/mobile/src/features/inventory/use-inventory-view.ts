@@ -1,13 +1,11 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
-import { EMPTY_FILTERS, countActiveFilters, toggle, type Filters, type SortKey } from '@/lib/inventory-view';
+import { EMPTY_FILTERS, countActiveFilters, type Filters, type SortKey } from '@/lib/inventory-view';
 import { trpc } from '@/lib/trpc';
 import { useDebounced } from '@/lib/use-debounced';
 
 import { toStockEntry } from './use-stock-entries';
-
-export type ActiveFilter = { group: keyof Filters; value: string };
 
 const PAGE_SIZE = 30;
 const DEBOUNCE_MS = 250;
@@ -53,14 +51,6 @@ export function useInventoryView(initialExpiry?: string) {
       .map(toStockEntry);
   }, [search.data]);
 
-  const activeFilters: ActiveFilter[] = (Object.keys(filters) as (keyof Filters)[]).flatMap((group) =>
-    (filters[group] as string[]).map((value) => ({ group, value })),
-  );
-
-  function toggleFilter(group: keyof Filters, value: string) {
-    setFilters((f) => ({ ...f, [group]: toggle(f[group] as string[], value) }) as Filters);
-  }
-
   const activeCount = countActiveFilters(filters);
 
   return {
@@ -82,9 +72,8 @@ export function useInventoryView(initialExpiry?: string) {
     sort,
     setSort,
     filters,
-    activeFilters,
     activeCount,
-    toggleFilter,
+    setFilters,
     clearFilters: () => setFilters(EMPTY_FILTERS),
   };
 }
