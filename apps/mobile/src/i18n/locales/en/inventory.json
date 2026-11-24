@@ -66,7 +66,18 @@
     "missingDatesMessage": "These products usually have an expiry date and you haven't set one: {{names}}. Save them anyway?",
     "saveAnyway": "Save anyway",
     "reviewDates": "Review",
-    "andMore": "and {{n}} more"
+    "andMore": "and {{n}} more",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "removeTitle": "Delete “{{name}}”?",
+    "removeMessage": "It will be removed from this list and won't go into your inventory.",
+    "removeConfirm": "Delete",
+    "removeCancel": "Cancel",
+    "nothingAccepted": "No product accepted to save",
+    "acceptLabel": "Accept to save",
+    "acceptedLabel": "Accepted to save",
+    "datePast": "The date can't be before today",
+    "dateFar": "The date can't be more than 10 years from today"
   },
   "empty": "You have nothing at home yet. Tap + to add products.",
   "actions": {

@@ -77,6 +77,7 @@ export const productRouter = router({
       if (own.emoji) return { emoji: own.emoji }
 
       const [emoji] = await suggestEmojis([own.name])
+      console.log('[fillEmoji]', own.name, '->', JSON.stringify(emoji))
       if (!emoji) return { emoji: null }
 
       await ctx.db.update(product).set({ emoji }).where(eq(product.id, own.id))

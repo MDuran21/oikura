@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { BellRing } from 'lucide-react-native';
+import { BellRing, ListChecks, PackageCheck } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Sheet } from '@/components/sheet';
 import { notifyNow } from '@/lib/notifications';
 import { useIconColors } from '@/lib/use-icon-colors';
 
@@ -63,6 +64,7 @@ export function StoreListCard({ list }: { list: StoreList }) {
 
   // "Avisar al hogar": solo mientras se prepara la lista y ya hay algo apuntado.
   const [confirming, setConfirming] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const [denied, setDenied] = useState(false);
   const canNotify = status === 'writing' && list.pending > 0;
 
@@ -81,7 +83,12 @@ export function StoreListCard({ list }: { list: StoreList }) {
         {list.name}
       </Text>
       <Pressable
-        onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: list.id } })}
+        // La lista siempre se puede abrir. Si además hay compra sin ordenar, se pregunta a cuál ir.
+        onPress={() =>
+          list.drafts > 0
+            ? setChoosing(true)
+            : router.push({ pathname: '/list/[storeId]', params: { storeId: list.id } })
+        }
         className="gap-3 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
         <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">
           {t('listCardTitle')}
@@ -114,6 +121,32 @@ export function StoreListCard({ list }: { list: StoreList }) {
         </Pressable>
       ) : null}
       {denied ? <Text className="text-sm text-red-600">{t('notifyDenied')}</Text> : null}
+
+      <Sheet visible={choosing} title={list.name} onClose={() => setChoosing(false)}>
+        <View className="gap-2">
+          <Pressable
+            onPress={() => {
+              setChoosing(false);
+              router.push({ pathname: '/list/[storeId]', params: { storeId: list.id } });
+            }}
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800">
+            <ListChecks size={20} color={icons.strong} />
+            <Text className="text-base text-black dark:text-white">{t('goToList')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setChoosing(false);
+              router.push({ pathname: '/sort/[storeId]', params: { storeId: list.id } });
+            }}
+            accessibilityRole="button"
+            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3.5 dark:bg-neutral-800">
+            <PackageCheck size={20} color="#2563eb" />
+            <Text className="flex-1 text-base text-black dark:text-white">{t('goToSort')}</Text>
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('sortPending', { count: list.drafts })}</Text>
+          </Pressable>
+        </View>
+      </Sheet>
 
       <ConfirmDialog
         visible={confirming}

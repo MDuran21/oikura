@@ -18,7 +18,7 @@ export type DraftProduct = {
 export type Lot = { key: number; quantity: number; date: string };
 export type DraftCard = { product: DraftProduct; locationId: string | null; lots: Lot[] };
 
-const MAX_QUANTITY = 99;
+const MAX_QUANTITY = 100;
 
 // Lo que vas a meter en casa antes de guardarlo: una card por producto elegido, que
 // empieza con lo que el producto ya sabe (su ubicación habitual y su duración).
@@ -36,7 +36,8 @@ export function useStockDraft() {
 
   return {
     cards,
-    add: (product: DraftProduct) =>
+    // `initialLots`: tandas ya conocidas (viene de una compra). Con fecha null sale la que calcula el producto.
+    add: (product: DraftProduct, initialLots?: { quantity: number; date: string | null }[]) =>
       setCards((all) =>
         all.some((c) => c.product.id === product.id)
           ? all
@@ -46,14 +47,15 @@ export function useStockDraft() {
                 product,
                 locationId: product.defaultLocationId,
                 // Si el producto trae "dura N días", la fecha sale ya calculada desde hoy.
-                lots: [
+                lots: (initialLots && initialLots.length > 0 ? initialLots : [{ quantity: 1, date: null }]).map((l) =>
                   newLot(
-                    1,
-                    product.category === 'food' && product.shelfLifeDays
-                      ? dateToInput(dateInDays(product.shelfLifeDays).date)
-                      : '',
+                    Math.min(MAX_QUANTITY, Math.max(1, l.quantity)),
+                    l.date ??
+                      (product.category === 'food' && product.shelfLifeDays
+                        ? dateToInput(dateInDays(product.shelfLifeDays).date)
+                        : ''),
                   ),
-                ],
+                ),
               },
             ],
       ),
@@ -71,6 +73,8 @@ export function useStockDraft() {
           : c.lots;
         return { ...c, lots: [...lots, newLot(1, '')] };
       }),
+    addLotWith: (productId: string, quantity: number, date: string) =>
+      update(productId, (c) => ({ ...c, lots: [...c.lots, newLot(Math.min(MAX_QUANTITY, quantity), date)] })),
     removeLot: (productId: string, key: number) =>
       update(productId, (c) => (c.lots.length > 1 ? { ...c, lots: c.lots.filter((l) => l.key !== key) } : c)),
   };

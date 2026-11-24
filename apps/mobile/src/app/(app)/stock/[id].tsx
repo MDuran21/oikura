@@ -47,7 +47,7 @@ export default function StockDetail() {
         <View className="flex-row items-center justify-between gap-4">
           {entry ? (
             <Text className="flex-1 text-2xl font-bold text-black dark:text-white" numberOfLines={2}>
-              {entry.emoji ?? '•'}  {entry.name}
+              {entry.emoji ? `${entry.emoji}  ` : ''}{entry.name}
             </Text>
           ) : (
             <Skeleton className="h-8 w-48 rounded-lg" />

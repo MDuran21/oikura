@@ -1,10 +1,11 @@
-import { Minus, Plus, Trash2, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { ChevronDown, ChevronUp, Circle, CircleCheck, Minus, Plus, Trash2, X } from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { LocationPicker } from '@/features/products/location-picker';
-import { formatDateInput, isDateInputInvalid, parseDateInput } from '@/lib/date-input';
+import { dateInputProblem, formatDateInput, isDateInputInvalid, parseDateInput } from '@/lib/date-input';
 import { daysUntil } from '@/lib/expiry';
 import { useIconColors } from '@/lib/use-icon-colors';
 
@@ -14,6 +15,14 @@ type Props = {
   card: DraftCard;
   locations: { id: string; name: string }[] | undefined;
   draft: StockDraft;
+  // Qué hace la X al confirmar. Por defecto, quitar la card del borrador.
+  onRemove?: () => void;
+  removing?: boolean;
+  // Emoji más reciente, por si llega después de crear la card (la IA lo propone tras crear el producto).
+  emoji?: string | null;
+  // Luz verde para guardar. Si no se pasa onToggleAccepted, no se muestra el círculo.
+  accepted?: boolean;
+  onToggleAccepted?: () => void;
 };
 
 function Stepper({ onPress, label, children }: { onPress: () => void; label: string; children: ReactNode }) {
@@ -50,6 +59,7 @@ function LotRow({
 
   const parsed = parseDateInput(lot.date);
   const invalid = isDateInputInvalid(lot.date) && lot.date.length === 8;
+  const problem = dateInputProblem(lot.date);
   const days = parsed ? daysUntil(parsed.date) : null;
 
   // Texto de ayuda bajo la fecha, con las mismas frases que usa el inventario.
@@ -101,7 +111,7 @@ function LotRow({
 
       {food && (hint || invalid) ? (
         <Text className={`text-xs ${invalid ? 'text-red-600' : 'text-neutral-500 dark:text-neutral-400'} text-right`}>
-          {invalid ? t('stock.invalidDate') : hint}
+          {invalid ? t(problem === 'past' ? 'stock.datePast' : problem === 'far' ? 'stock.dateFar' : 'stock.invalidDate') : hint}
         </Text>
       ) : null}
     </View>
@@ -109,17 +119,34 @@ function LotRow({
 }
 
 // Una card por producto elegido: se retoca antes de guardarlo como stock de verdad.
-export function PendingStockCard({ card, locations, draft }: Props) {
+export function PendingStockCard({ card, locations, draft, onRemove, removing, emoji, accepted, onToggleAccepted }: Props) {
   const { t } = useTranslation('inventory');
   const icons = useIconColors();
   const { product, lots } = card;
   const food = product.category === 'food';
   const total = lots.reduce((sum, l) => sum + l.quantity, 0);
+  const [collapsed, setCollapsed] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <View className="gap-4 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-800">
       <View className="flex-row items-center gap-3">
-        <Text className="text-2xl">{product.emoji ?? '•'}</Text>
+        {onToggleAccepted ? (
+          <Pressable
+            onPress={onToggleAccepted}
+            hitSlop={8}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: accepted }}
+            accessibilityLabel={accepted ? t('stock.acceptedLabel') : t('stock.acceptLabel')}>
+            {accepted ? <CircleCheck size={26} color="#16a34a" /> : <Circle size={26} color={icons.muted} />}
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => setCollapsed((c) => !c)}
+          accessibilityRole="button"
+          accessibilityLabel={collapsed ? t('stock.expand') : t('stock.collapse')}
+          className="flex-1 flex-row items-center gap-3">
+        {(emoji ?? product.emoji) ? <Text className="text-2xl">{emoji ?? product.emoji}</Text> : null}
         <View className="flex-1">
           <Text numberOfLines={1} className="text-base font-semibold text-black dark:text-white">
             {product.name}
@@ -128,10 +155,33 @@ export function PendingStockCard({ card, locations, draft }: Props) {
             {product.storeName}
           </Text>
         </View>
-        <Pressable onPress={() => draft.remove(product.id)} hitSlop={8} accessibilityLabel={t('stock.remove')}>
+        {collapsed ? (
+          <Text className="text-sm text-neutral-500 dark:text-neutral-400">×{total}</Text>
+        ) : null}
+        {collapsed ? <ChevronDown size={20} color={icons.muted} /> : <ChevronUp size={20} color={icons.muted} />}
+        </Pressable>
+        <Pressable onPress={() => setConfirming(true)} hitSlop={8} accessibilityLabel={t('stock.remove')}>
           <X size={20} color={icons.muted} />
         </Pressable>
       </View>
+
+      <ConfirmDialog
+        visible={confirming}
+        tone="danger"
+        title={t('stock.removeTitle', { name: product.name })}
+        message={t('stock.removeMessage')}
+        confirmLabel={t('stock.removeConfirm')}
+        cancelLabel={t('stock.removeCancel')}
+        loading={removing}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          (onRemove ?? (() => draft.remove(product.id)))();
+        }}
+      />
+
+      {collapsed ? null : (
+        <>
 
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
@@ -174,6 +224,8 @@ export function PendingStockCard({ card, locations, draft }: Props) {
           {t('stock.openedInfo', { n: product.openedShelfLifeDays })}
         </Text>
       ) : null}
+        </>
+      )}
     </View>
   );
 }

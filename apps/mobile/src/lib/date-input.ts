@@ -16,7 +16,33 @@ export function parseDateInput(text: string): { date: Date; iso: string } | null
   const year = 2000 + Number(match[3]);
   const date = new Date(year, month - 1, day);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  if (dateRangeProblem(date) !== null) return null;
   return { date, iso: `${year}-${pad(month)}-${pad(day)}` };
+}
+
+const MAX_YEARS_AHEAD = 10;
+
+// Una caducidad puede ser hoy, pero no anterior a hoy ni a más de 10 años.
+function dateRangeProblem(date: Date): 'past' | 'far' | null {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const limit = new Date(today.getFullYear() + MAX_YEARS_AHEAD, today.getMonth(), today.getDate());
+  if (date < today) return 'past';
+  if (date > limit) return 'far';
+  return null;
+}
+
+// Por qué no vale una fecha ya completa: no existe ('format'), es anterior a hoy ('past') o pasa de 10 años ('far').
+// Mientras se está escribiendo (incompleta) devuelve null: no hay nada que avisar todavía.
+export function dateInputProblem(text: string): 'format' | 'past' | 'far' | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(text);
+  if (!match) return null;
+  const year = 2000 + Number(match[3]);
+  const date = new Date(year, Number(match[2]) - 1, Number(match[1]));
+  if (date.getFullYear() !== year || date.getMonth() !== Number(match[2]) - 1 || date.getDate() !== Number(match[1])) {
+    return 'format';
+  }
+  return dateRangeProblem(date);
 }
 
 export function dateToInput(date: Date): string {
@@ -25,3 +51,9 @@ export function dateToInput(date: Date): string {
 
 // Escrita pero incompleta o imposible: hay que avisar. Vacía es válida (sin fecha).
 export const isDateInputInvalid = (text: string) => text !== '' && parseDateInput(text) === null;
+
+// 'AAAA-MM-DD' (como lo guarda el servidor) a texto dd/mm/aa.
+export function isoToInput(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return dateToInput(new Date(y, m - 1, d));
+}

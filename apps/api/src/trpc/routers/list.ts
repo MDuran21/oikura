@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, inArray, isNull, listItem, product, productAlias, store } from '@oikura/db'
+import { and, asc, eq, inArray, isNotNull, isNull, listItem, location, product, productAlias, stockItem, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
 import type { AppContext } from '../context'
@@ -54,7 +54,250 @@ async function assertShopping(ctx: Ctx, storeId: string) {
   }
 }
 
+// Una línea comprada que todavía no se ha ordenado, del hogar.
+async function assertUnsortedLine(ctx: Ctx, id: string) {
+  const [own] = await ctx.db
+    .select({ id: listItem.id, storeId: listItem.storeId })
+    .from(listItem)
+    .where(
+      and(
+        eq(listItem.id, id),
+        eq(listItem.householdId, ctx.household.id),
+        isNotNull(listItem.purchasedAt),
+        isNull(listItem.sortedAt),
+      ),
+    )
+    .limit(1)
+  if (!own) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'LIST_ITEM_NOT_FOUND' })
+  }
+  return own
+}
+
 export const listRouter = router({
+  // Lo comprado y aún sin ordenar de una cesta, con lo que sabe su producto (si lo tiene).
+  toSort: householdProcedure
+    .input(z.object({ storeId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      await assertOwnStore(ctx, input.storeId)
+
+      return ctx.db
+        .select({
+          id: listItem.id,
+          productId: listItem.productId,
+          name: listItem.name,
+          quantity: listItem.quantity,
+          expiresOn: listItem.expiresOn,
+          emoji: product.emoji,
+          category: product.category,
+          defaultLocationId: product.defaultLocationId,
+          shelfLifeDays: product.shelfLifeDays,
+          openedShelfLifeDays: product.openedShelfLifeDays,
+          storeName: store.name,
+        })
+        .from(listItem)
+        .innerJoin(store, eq(store.id, listItem.storeId))
+        .leftJoin(product, eq(product.id, listItem.productId))
+        .where(
+          and(
+            eq(listItem.storeId, input.storeId),
+            isNotNull(listItem.purchasedAt),
+            isNull(listItem.sortedAt),
+          ),
+        )
+        .orderBy(asc(listItem.createdAt))
+    }),
+
+  // Asocia una línea comprada con un molde que ya existe en la cesta.
+  associate: householdProcedure
+    .input(z.object({ id: z.string().uuid(), productId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const line = await assertUnsortedLine(ctx, input.id)
+      const [found] = await ctx.db
+        .select({ id: product.id, name: product.name })
+        .from(product)
+        .where(
+          and(
+            eq(product.id, input.productId),
+            eq(product.storeId, line.storeId),
+            eq(product.householdId, ctx.household.id),
+          ),
+        )
+        .limit(1)
+      if (!found) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
+      }
+      await ctx.db
+        .update(listItem)
+        .set({ productId: found.id, name: found.name })
+        .where(eq(listItem.id, line.id))
+    }),
+
+  // Crea el molde de una línea suelta y la asocia a él. La ubicación pasa a ser la habitual.
+  createProductFromLine: householdProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        name: z.string().trim().min(1).max(80),
+        category: z.enum(['food', 'non_food']),
+        locationId: z.string().uuid(),
+        shelfLifeDays: z.number().int().min(1).max(3650).optional(),
+        openedShelfLifeDays: z.number().int().min(1).max(3650).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const line = await assertUnsortedLine(ctx, input.id)
+
+      const [place] = await ctx.db
+        .select({ id: location.id })
+        .from(location)
+        .where(and(eq(location.id, input.locationId), eq(location.householdId, ctx.household.id)))
+        .limit(1)
+      if (!place) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'LOCATION_NOT_FOUND' })
+      }
+
+      const [clash] = await ctx.db
+        .select({ id: product.id })
+        .from(product)
+        .where(and(eq(product.storeId, line.storeId), eq(product.name, input.name)))
+        .limit(1)
+      if (clash) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'PRODUCT_ALREADY_EXISTS' })
+      }
+
+      return ctx.db.transaction(async (tx) => {
+        const [created] = await tx
+          .insert(product)
+          .values({
+            householdId: ctx.household.id,
+            storeId: line.storeId,
+            defaultLocationId: input.locationId,
+            name: input.name,
+            category: input.category,
+            level: input.category === 'non_food' ? 'ok' : undefined,
+            shelfLifeDays: input.category === 'food' ? input.shelfLifeDays : undefined,
+            openedShelfLifeDays: input.category === 'food' ? input.openedShelfLifeDays : undefined,
+            status: 'confirmed',
+            origin: 'list',
+          })
+          .returning({ id: product.id, name: product.name })
+        if (!created) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })
+        }
+        await tx
+          .update(listItem)
+          .set({ productId: created.id, name: created.name, normalizedName: normalizeName(created.name) })
+          .where(eq(listItem.id, line.id))
+        return created
+      })
+    }),
+
+  // Una línea comprada que no quieres en el inventario: se da por ordenada sin crear stock.
+  ignore: householdProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const line = await assertUnsortedLine(ctx, input.id)
+      await ctx.db.update(listItem).set({ sortedAt: new Date() }).where(eq(listItem.id, line.id))
+    }),
+
+  // Ordena la compra: crea el stock de lo que has revisado y da esas líneas por ordenadas.
+  // Todo o nada. Lo que no se incluye sigue pendiente.
+  sort: householdProcedure
+    .input(
+      z.object({
+        storeId: z.string().uuid(),
+        items: z
+          .array(
+            z.object({
+              productId: z.string().uuid(),
+              locationId: z.string().uuid(),
+              lineIds: z.array(z.string().uuid()).min(1),
+              lots: z
+                .array(
+                  z.object({
+                    quantity: z.number().int().min(1).max(100),
+                    expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+                  }),
+                )
+                .min(1),
+            }),
+          )
+          .min(1)
+          .max(200),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await assertOwnStore(ctx, input.storeId)
+
+      const lineIds = input.items.flatMap((i) => i.lineIds)
+      const productIds = [...new Set(input.items.map((i) => i.productId))]
+      const locationIds = [...new Set(input.items.map((i) => i.locationId))]
+
+      const [lines, products, places] = await Promise.all([
+        ctx.db
+          .select({ id: listItem.id, purchasedAt: listItem.purchasedAt })
+          .from(listItem)
+          .where(
+            and(
+              inArray(listItem.id, lineIds),
+              eq(listItem.householdId, ctx.household.id),
+              eq(listItem.storeId, input.storeId),
+              isNotNull(listItem.purchasedAt),
+              isNull(listItem.sortedAt),
+            ),
+          ),
+        ctx.db
+          .select({ id: product.id, category: product.category, defaultLocationId: product.defaultLocationId })
+          .from(product)
+          .where(and(inArray(product.id, productIds), eq(product.householdId, ctx.household.id))),
+        ctx.db
+          .select({ id: location.id })
+          .from(location)
+          .where(and(inArray(location.id, locationIds), eq(location.householdId, ctx.household.id))),
+      ])
+      if (lines.length !== new Set(lineIds).size) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'LIST_ITEM_NOT_FOUND' })
+      }
+      if (products.length !== productIds.length) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
+      }
+      if (places.length !== locationIds.length) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'LOCATION_NOT_FOUND' })
+      }
+      const byId = new Map(products.map((p) => [p.id, p]))
+      const purchasedAt = new Date()
+
+      await ctx.db.transaction(async (tx) => {
+        await tx.insert(stockItem).values(
+          input.items.flatMap((item) =>
+            item.lots.map((lot) => ({
+              householdId: ctx.household.id,
+              productId: item.productId,
+              locationId: item.locationId,
+              state: 'active' as const,
+              quantity: lot.quantity,
+              // Lo no comestible no caduca.
+              expiresOn: byId.get(item.productId)?.category === 'food' ? (lot.expiresOn ?? null) : null,
+              purchasedAt,
+            })),
+          ),
+        )
+
+        for (const p of products) {
+          if (p.defaultLocationId) continue
+          const first = input.items.find((i) => i.productId === p.id)
+          if (first) {
+            await tx.update(product).set({ defaultLocationId: first.locationId }).where(eq(product.id, p.id))
+          }
+        }
+
+        await tx.update(listItem).set({ sortedAt: purchasedAt }).where(inArray(listItem.id, lineIds))
+      })
+
+      return { saved: lineIds.length }
+    }),
+
   // Lo apuntado en la lista de una cesta, cogido o no.
   get: householdProcedure
     .input(z.object({ storeId: z.string().uuid() }))

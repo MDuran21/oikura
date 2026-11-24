@@ -107,7 +107,7 @@ export function useShoppingList(storeId: string) {
       dismiss.mutate({ productId });
     },
     suggestable,
-    loading: list.isPending,
+    loading: list.isPending || (list.isFetching && mutating === 0),
     addNames: (names: string[]) => add.mutate({ storeId, names }),
     addExisting: (productId: string) => {
       setDecided((all) => [...all, productId]);

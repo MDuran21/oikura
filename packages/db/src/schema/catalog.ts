@@ -122,6 +122,8 @@ export const listItem = pgTable(
     // Caducidad apuntada en la tienda para esta línea (opcional); se usa al ordenar la compra.
     expiresOn: date('expires_on', { mode: 'string' }),
     purchasedAt: timestamp('purchased_at'),
+    // Cuándo se ordenó una línea ya comprada (pasó al inventario o se ignoró). Sin valor = por ordenar.
+    sortedAt: timestamp('sorted_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (t) => [

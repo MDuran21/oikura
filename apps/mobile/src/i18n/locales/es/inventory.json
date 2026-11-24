@@ -66,7 +66,18 @@
     "missingDatesMessage": "Estos productos suelen tener caducidad y no se la has puesto: {{names}}. ¿Los guardas así?",
     "saveAnyway": "Guardar así",
     "reviewDates": "Revisar",
-    "andMore": "y {{n}} más"
+    "andMore": "y {{n}} más",
+    "collapse": "Plegar",
+    "expand": "Desplegar",
+    "removeTitle": "¿Eliminar «{{name}}»?",
+    "removeMessage": "Se quitará de esta lista y no entrará en tu inventario.",
+    "removeConfirm": "Eliminar",
+    "removeCancel": "Cancelar",
+    "nothingAccepted": "Ningún producto aceptado para guardar",
+    "acceptLabel": "Aceptar para guardar",
+    "acceptedLabel": "Aceptado para guardar",
+    "datePast": "La fecha no puede ser anterior a hoy",
+    "dateFar": "La fecha no puede pasar de 10 años desde hoy"
   },
   "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos.",
   "actions": {

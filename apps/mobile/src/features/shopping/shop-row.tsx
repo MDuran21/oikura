@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
-import { dateToInput, formatDateInput, isDateInputInvalid, parseDateInput } from '@/lib/date-input';
+import { dateInputProblem, dateToInput, formatDateInput, isDateInputInvalid, parseDateInput } from '@/lib/date-input';
 import { useIconColors } from '@/lib/use-icon-colors';
 
 type Props = {
@@ -102,6 +102,15 @@ export function ShopRow({ item, onToggle, onMenu, onExpiry, removing = false }: 
             }`}
           />
         </View>
+      ) : null}
+      {item.inCart && takesDate && wrong ? (
+        <Text className="px-4 pb-3 text-xs text-red-600">
+          {dateInputProblem(text) === 'past'
+            ? t('datePast')
+            : dateInputProblem(text) === 'far'
+              ? t('dateFar')
+              : t('dateInvalid')}
+        </Text>
       ) : null}
     </View>
   );

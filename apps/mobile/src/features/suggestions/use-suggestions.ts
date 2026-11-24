@@ -15,6 +15,7 @@ export function useSuggestions() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.list.get.queryKey() }),
     ]);
 
   const addToList = useMutation(trpc.list.addExisting.mutationOptions({ onSuccess: refresh }));

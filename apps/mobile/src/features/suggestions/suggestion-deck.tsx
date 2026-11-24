@@ -13,7 +13,7 @@ function CardContent({ item }: { item: Suggestion }) {
 
   return (
     <View className="flex-row items-center gap-3 pt-5">
-      <Text className="text-3xl">{item.emoji ?? '•'}</Text>
+      {item.emoji ? <Text className="text-3xl">{item.emoji}</Text> : null}
       <View className="flex-1">
         <Text numberOfLines={1} className="text-lg font-semibold text-black dark:text-white">
           {item.name}

@@ -27,7 +27,7 @@ export function StockCard({ name, emoji, quantity, onPress, locationName, opened
         {quantity && quantity > 1 ? `  ×${quantity}` : ''}
       </Text>
       <View className="flex-row items-center gap-1.5">
-        <Text className="text-base">{emoji ?? '•'}</Text>
+        {emoji ? <Text className="text-base">{emoji}</Text> : null}
         <Text numberOfLines={1} className="flex-1 text-sm text-neutral-500 dark:text-neutral-400">
           {opened ? `${locationName} · ${t('opened')}` : locationName}
         </Text>

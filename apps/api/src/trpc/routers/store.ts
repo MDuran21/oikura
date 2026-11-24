@@ -24,7 +24,7 @@ export const storeRouter = router({
         )`,
         drafts: sql<number>`(
           select count(*)::int from list_item li
-          where li.store_id = ${store.id} and li.purchased_at is not null
+          where li.store_id = ${store.id} and li.purchased_at is not null and li.sorted_at is null
         )`,
       })
       .from(store)

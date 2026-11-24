@@ -131,7 +131,7 @@ export default function Home() {
               {toSort.map((store) => (
                 <Pressable
                   key={store.id}
-                  onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: store.id } })}
+                  onPress={() => router.push({ pathname: '/sort/[storeId]', params: { storeId: store.id } })}
                   className="flex-row items-center gap-3 rounded-xl bg-blue-100 px-4 py-3.5 dark:bg-blue-950">
                   <PackageCheck size={20} color="#2563eb" />
                   <View className="flex-1 gap-0.5">

@@ -123,7 +123,7 @@ export function StockActionsSheet({ entry, onClose, onView }: Props) {
     }
   };
 
-  const title = entry ? `${entry.emoji ?? '•'}  ${entry.name}` : '';
+  const title = entry ? `${entry.emoji ? `${entry.emoji}  ` : ''}${entry.name}` : '';
 
   return (
     <Sheet visible={entry !== null} title={title} onClose={onClose}>

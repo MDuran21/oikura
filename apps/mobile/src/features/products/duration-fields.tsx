@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
 import { HelpBox } from '@/components/help-box';
+import { InfoDialog } from '@/components/info-dialog';
 import { HelpButton } from '@/components/help-button';
 import { useShowHelp } from '@/lib/help-preference';
 
@@ -40,10 +41,19 @@ type Props = {
   onShelfLifeChange: (v: string) => void;
   openedLife: string;
   onOpenedLifeChange: (v: string) => void;
+  // La ayuda sale como aviso con un solo botón, en vez de desplegarse dentro (para sitios con poco espacio, como un sheet).
+  helpAsAlert?: boolean;
 };
 
 // Duración estimada sin fecha y tras abrir. Opcional; solo se activa si el producto es comestible.
-export function DurationFields({ category, shelfLife, onShelfLifeChange, openedLife, onOpenedLifeChange }: Props) {
+export function DurationFields({
+  category,
+  shelfLife,
+  onShelfLifeChange,
+  openedLife,
+  onOpenedLifeChange,
+  helpAsAlert,
+}: Props) {
   const { t } = useTranslation('shopping');
   const showHelp = useShowHelp();
   const [helpOpen, setHelpOpen] = useState(false);
@@ -54,7 +64,10 @@ export function DurationFields({ category, shelfLife, onShelfLifeChange, openedL
       <View className="flex-row items-center gap-2">
         <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{t('durationLabel')}</Text>
         <Text className="text-xs text-neutral-400 dark:text-neutral-500">{t('optional')}</Text>
-        <HelpButton label={t('durationHelpTitle')} onPress={() => setHelpOpen((o) => !o)} />
+        <HelpButton
+          label={t('durationHelpTitle')}
+          onPress={() => setHelpOpen((o) => !o)}
+        />
       </View>
 
       {!enabled ? (
@@ -63,7 +76,15 @@ export function DurationFields({ category, shelfLife, onShelfLifeChange, openedL
         </Text>
       ) : null}
 
-      {showHelp && helpOpen ? (
+      <InfoDialog
+        visible={helpAsAlert === true && helpOpen}
+        title={t('durationHelpTitle')}
+        paragraphs={[t('durationHelpNoDate'), t('durationHelpOpened')]}
+        closeLabel={t('durationHelpClose')}
+        onClose={() => setHelpOpen(false)}
+      />
+
+      {!helpAsAlert && showHelp && helpOpen ? (
         <HelpBox>
           <Text className="text-sm text-neutral-700 dark:text-neutral-300">{t('durationHelpNoDate')}</Text>
           <Text className="text-sm text-neutral-700 dark:text-neutral-300">{t('durationHelpOpened')}</Text>

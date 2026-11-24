@@ -59,7 +59,7 @@ export default function ShoppingListScreen() {
         key={item.id}
         item={item}
         onQuantityChange={(quantity) => list.setQuantity(item.id, quantity)}
-        onRemove={() => list.remove(item.id)}
+        onRemove={() => setRemoveLine({ id: item.id, name: item.name })}
         removing={list.removing.includes(item.id)}
       />
     ));
@@ -258,7 +258,13 @@ export default function ShoppingListScreen() {
         loading={list.finishing}
         errorText={list.finishFailed ? t('finishError') : null}
         onCancel={() => setConfirmFinish(false)}
-        onConfirm={() => list.finish(() => setConfirmFinish(false))}
+        onConfirm={() =>
+          list.finish(() => {
+            setConfirmFinish(false);
+            // Al terminar toca ordenar lo comprado.
+            router.replace({ pathname: '/sort/[storeId]', params: { storeId } });
+          })
+        }
       />
 
       <ConfirmDialog

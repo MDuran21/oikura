@@ -45,7 +45,7 @@ export const stockRouter = router({
             z.object({
               productId: z.string().uuid(),
               locationId: z.string().uuid(),
-              quantity: z.number().int().min(1).max(99),
+              quantity: z.number().int().min(1).max(100),
               expiresOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
             }),
           )

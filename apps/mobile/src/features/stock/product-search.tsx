@@ -56,7 +56,7 @@ export function ProductSearch({ products, excludedIds, onPick }: Props) {
                   setText('');
                 }}
                 className="flex-row items-center gap-3 px-4 py-3">
-                <Text className="text-lg">{p.emoji ?? '•'}</Text>
+                {p.emoji ? <Text className="text-lg">{p.emoji}</Text> : null}
                 <Text numberOfLines={1} className="flex-1 text-base text-black dark:text-white">
                   {p.name}
                 </Text>

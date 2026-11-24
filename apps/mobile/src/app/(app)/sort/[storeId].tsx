@@ -1,0 +1,408 @@
+import { useQuery } from '@tanstack/react-query';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import { ActionButton } from '@/components/action-button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Screen } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
+import { Skeleton } from '@/components/skeleton';
+import { AssociateSheet } from '@/features/shopping/associate-sheet';
+import { CreateProductSheet } from '@/features/shopping/create-product-sheet';
+import { LooseLineCard } from '@/features/shopping/loose-line-card';
+import { useSortPurchase } from '@/features/shopping/use-sort-purchase';
+import { pickTicket, TicketReview, type Choice } from '@/features/shopping/ticket-review';
+import { PendingStockCard } from '@/features/stock/pending-stock-card';
+import { useStockDraft, type DraftProduct } from '@/features/stock/use-stock-draft';
+import { isDateInputInvalid, isoToInput, parseDateInput } from '@/lib/date-input';
+import { trpc } from '@/lib/trpc';
+
+const MAX_NAMES_IN_DIALOG = 3;
+
+type Target = { id: string; name: string };
+
+function SectionTitle({ label, count, hint }: { label: string; count: number; hint?: string }) {
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center gap-2">
+        <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">{label}</Text>
+        <View className="rounded-full bg-neutral-200 px-2 py-0.5 dark:bg-neutral-700">
+          <Text className="text-xs font-semibold text-neutral-700 dark:text-neutral-200">{count}</Text>
+        </View>
+      </View>
+      {hint ? <Text className="text-sm text-neutral-500 dark:text-neutral-400">{hint}</Text> : null}
+    </View>
+  );
+}
+
+// Ordenar lo comprado: cada línea acaba en el inventario con su ubicación y su caducidad.
+// Lo que dejes sin resolver sigue pendiente para otro momento.
+export default function SortPurchase() {
+  const { t } = useTranslation('shopping');
+  const { t: ti } = useTranslation('inventory');
+  const { t: tc } = useTranslation('common');
+  const router = useRouter();
+  // El tipo por defecto de la navegación no conoce 'beforeRemove', que sí existe en tiempo de ejecución.
+  const navigation = useNavigation() as unknown as {
+    addListener: (type: 'beforeRemove', listener: (e: { preventDefault: () => void }) => void) => () => void;
+  };
+  const { storeId } = useLocalSearchParams<{ storeId: string }>();
+
+  const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
+  const { data: locations } = useQuery(trpc.location.list.queryOptions());
+  const sorter = useSortPurchase(storeId);
+  const draft = useStockDraft();
+
+  const [creating, setCreating] = useState<Target | null>(null);
+  const [associating, setAssociating] = useState<Target | null>(null);
+  const [ignoring, setIgnoring] = useState<Target | null>(null);
+  const [warning, setWarning] = useState(false);
+
+  // Mientras se guarda no se puede salir de la página (ni con el gesto o el botón atrás del sistema).
+  // `leaving` deja pasar la navegación propia que se hace al terminar con éxito.
+  const leaving = useRef(false);
+  const busyRef = useRef(false);
+  useEffect(() => {
+    return navigation.addListener('beforeRemove', (e) => {
+      if (busyRef.current && !leaving.current) e.preventDefault();
+    });
+  }, [navigation]);
+  // Solo se guarda lo que has aceptado: dar luz verde a cada card.
+  const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  const toggleAccepted = (productId: string) =>
+    setAccepted((all) => {
+      const next = new Set(all);
+      if (!next.delete(productId)) next.add(productId);
+      return next;
+    });
+  const [ticketMenu, setTicketMenu] = useState(false);
+  const [ticketError, setTicketError] = useState<string | null>(null);
+  const { t: tt } = useTranslation('shopping');
+  const review = sorter.reconcile.data;
+
+  const uploadTicket = async (from: 'camera' | 'gallery') => {
+    setTicketMenu(false);
+    setTicketError(null);
+    const picked = await pickTicket(from);
+    if (picked === 'denied') return setTicketError(tt('ticketDenied'));
+    if (!picked) return;
+    sorter.reconcile.mutate(
+      { storeId, ...picked },
+      {
+        onError: (e) =>
+          setTicketError(
+            e.message === 'AI_NOT_CONFIGURED'
+              ? tt('ticketNotConfigured')
+              : e.message === 'TICKET_READ_FAILED'
+                ? tt('ticketReadError')
+                : tt('ticketError'),
+          ),
+      },
+    );
+  };
+
+  const applyTicket = (resolutions: { rawName: string; quantity: number; choice: Choice }[]) =>
+    sorter.applyTicket.mutate(
+      {
+        storeId,
+        resolutions: resolutions.map((r) => ({
+          rawName: r.rawName,
+          quantity: r.quantity,
+          target:
+            r.choice.kind === 'new' || r.choice.kind === 'ignore'
+              ? { kind: r.choice.kind }
+              : { kind: r.choice.kind, id: r.choice.id },
+        })),
+      },
+      {
+        onSuccess: () => {
+          // Las cantidades han cambiado: las cards se rehacen desde las líneas actualizadas.
+          draft.cards.forEach((c) => draft.remove(c.product.id));
+          seenLines.current.clear();
+          setProcessed(new Set());
+          sorter.reconcile.reset();
+        },
+      },
+    );
+
+
+  // Las líneas con producto pasan a ser cards de stock, una sola vez cada una.
+  const seenLines = useRef(new Set<string>());
+  // Réplica reactiva de seenLines: indica cuándo las cards ya están montadas.
+  const [processed, setProcessed] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    const fresh = sorter.lines.filter((l) => l.productId !== null && !seenLines.current.has(l.id));
+    if (fresh.length === 0) return;
+
+    const grouped = new Map<string, { product: DraftProduct; lots: { quantity: number; date: string | null }[] }>();
+    for (const line of fresh) {
+      seenLines.current.add(line.id);
+      const productId = line.productId as string;
+      const lot = { quantity: line.quantity, date: line.expiresOn ? isoToInput(line.expiresOn) : null };
+
+      // Si ya hay card de ese producto, la línea nueva se suma como otra tanda.
+      if (draft.cards.some((c) => c.product.id === productId)) {
+        draft.addLotWith(productId, lot.quantity, lot.date ?? '');
+        continue;
+      }
+      const group = grouped.get(productId);
+      if (group) {
+        group.lots.push(lot);
+      } else {
+        grouped.set(productId, {
+          product: {
+            id: productId,
+            name: line.name,
+            emoji: line.emoji,
+            storeName: line.storeName,
+            category: line.category ?? 'food',
+            defaultLocationId: line.defaultLocationId,
+            shelfLifeDays: line.shelfLifeDays,
+            openedShelfLifeDays: line.openedShelfLifeDays,
+          },
+          lots: [lot],
+        });
+      }
+    }
+    for (const { product, lots } of grouped.values()) draft.add(product, lots);
+    setProcessed(new Set(seenLines.current));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sorter.lines]);
+
+  busyRef.current = sorter.saving;
+  const toSave = draft.cards.filter((c) => accepted.has(c.product.id));
+
+  // Lo primero que impide guardar lo aceptado, dicho con el nombre del producto.
+  const problem = (() => {
+    for (const card of toSave) {
+      if (card.locationId === null) return ti('stock.missingLocation', { name: card.product.name });
+      if (card.lots.some((l) => isDateInputInvalid(l.date))) return ti('stock.fixDate', { name: card.product.name });
+    }
+    return null;
+  })();
+  const canSave = toSave.length > 0 && problem === null;
+
+  // Comestibles a los que les falta alguna fecha: se avisa antes de guardar.
+  const withoutDate = toSave
+    .filter((c) => c.product.category === 'food' && c.lots.some((l) => l.date.trim() === ''))
+    .map((c) => c.product.name);
+  const extra = withoutDate.length - MAX_NAMES_IN_DIALOG;
+  const namesWithoutDate =
+    withoutDate.slice(0, MAX_NAMES_IN_DIALOG).join(', ') + (extra > 0 ? ` ${ti('stock.andMore', { n: extra })}` : '');
+
+  const save = () => {
+    const names = toSave.map((c) => c.product.name);
+    const savedIds = toSave.map((c) => c.product.id);
+    sorter.save(
+      {
+        storeId,
+        items: toSave.map((card) => ({
+          productId: card.product.id,
+          // La pantalla no deja guardar mientras falte alguna ubicación.
+          locationId: card.locationId as string,
+          lineIds: sorter.lines.filter((l) => l.productId === card.product.id).map((l) => l.id),
+          lots: card.lots.map((lot) => ({
+            quantity: lot.quantity,
+            expiresOn: card.product.category === 'food' ? parseDateInput(lot.date)?.iso : undefined,
+          })),
+        })),
+      },
+      () => {
+        savedIds.forEach((id) => draft.remove(id));
+        setAccepted(new Set());
+        if (sorter.remaining() > 0) return;
+        const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '');
+        const saved = names.length === 1 ? ti('stock.savedOne', { name: shown }) : ti('stock.savedMany', { names: shown });
+        leaving.current = true;
+        router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
+      },
+    );
+  };
+
+  const onSave = () => (withoutDate.length > 0 ? setWarning(true) : save());
+
+  // Hasta que las cards de lo asociado no están montadas (tardan más) se sigue mostrando el skeleton.
+  const cardsReady = sorter.lines.every((l) => l.productId === null || processed.has(l.id));
+  const ready = !sorter.loading && store !== undefined && locations !== undefined && cardsReady;
+  const total = sorter.lines.length;
+
+  return (
+    <Screen>
+      <View className="gap-1 px-6 pb-3 pt-6">
+        <View className="flex-row items-center justify-between gap-4">
+          <View className="flex-1 gap-0.5">
+            <Text className="text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
+              {t('sortTitle')}
+            </Text>
+            {store ? (
+              <Text className="text-sm text-neutral-500 dark:text-neutral-400" numberOfLines={1}>
+                {store.name} · {t('sortCount', { count: total })}
+              </Text>
+            ) : (
+              <Skeleton className="h-4 w-32 rounded-md" />
+            )}
+          </View>
+          <Pressable onPress={() => router.back()} hitSlop={8} disabled={sorter.saving}>
+            <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        pointerEvents={sorter.saving ? 'none' : 'auto'}
+        style={{ opacity: sorter.saving ? 0.6 : 1 }}
+        contentContainerStyle={{ gap: 24, paddingHorizontal: 24, paddingBottom: 48, paddingTop: 12 }}
+        keyboardShouldPersistTaps="handled">
+        {!ready ? (
+          <View className="gap-3">
+            <Skeleton className="h-40 rounded-2xl" />
+            <Skeleton className="h-40 rounded-2xl" />
+          </View>
+        ) : sorter.reconcile.isPending ? (
+          <Text className="py-6 text-center text-base text-neutral-500 dark:text-neutral-400">{tt('ticketReading')}</Text>
+        ) : review ? (
+          <TicketReview
+            items={review.items}
+            notOnTicket={review.notOnTicket}
+            options={[
+              ...sorter.lines.map((l) => ({ kind: 'line' as const, id: l.id, name: l.name })),
+              ...(sorter.storeProducts ?? []).map((p) => ({ kind: 'product' as const, id: p.id, name: p.name })),
+            ]}
+            applying={sorter.applyTicket.isPending}
+            failed={sorter.applyTicket.isError}
+            onApply={applyTicket}
+            onCancel={() => sorter.reconcile.reset()}
+          />
+        ) : total === 0 ? (
+          <View className="gap-1 py-2">
+            <Text className="text-base font-medium text-black dark:text-white">{t('sortEmptyTitle')}</Text>
+            <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('sortEmptyText')}</Text>
+          </View>
+        ) : (
+          <>
+            <View className="gap-2">
+              <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} />
+              {ticketError ? <Text className="text-sm text-red-600">{ticketError}</Text> : null}
+            </View>
+            {draft.cards.length > 0 ? (
+              <View className="gap-3">
+                <SectionTitle label={t('sortToSave')} count={draft.cards.length} />
+                <View className="gap-4">
+                  {draft.cards.map((card) => (
+                    <PendingStockCard
+                      key={card.product.id}
+                      card={card}
+                      locations={locations}
+                      draft={draft}
+                      accepted={accepted.has(card.product.id)}
+                      onToggleAccepted={() => toggleAccepted(card.product.id)}
+                      emoji={sorter.lines.find((l) => l.productId === card.product.id)?.emoji}
+                      onRemove={() => {
+                        // Quitar una card aquí borra sus líneas de la compra.
+                        sorter.lines
+                          .filter((l) => l.productId === card.product.id)
+                          .forEach((l) => sorter.ignore(l.id, () => undefined));
+                        draft.remove(card.product.id);
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {sorter.loose.length > 0 ? (
+              <View className="gap-3">
+                <SectionTitle label={t('sortLoose')} count={sorter.loose.length} hint={t('sortLooseHint')} />
+                <View className="gap-3">
+                  {sorter.loose.map((line) => (
+                    <LooseLineCard
+                      key={line.id}
+                      line={line}
+                      onCreate={() => {
+                        sorter.resetCreate();
+                        setCreating({ id: line.id, name: line.name });
+                      }}
+                      onAssociate={() => setAssociating({ id: line.id, name: line.name })}
+                      onIgnore={() => setIgnoring({ id: line.id, name: line.name })}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {draft.cards.length > 0 ? (
+              <View className="gap-2">
+                {toSave.length === 0 ? (
+                  <Text className="text-sm text-neutral-500 dark:text-neutral-400">{ti('stock.nothingAccepted')}</Text>
+                ) : problem ? (
+                  <Text className="text-sm text-neutral-500 dark:text-neutral-400">{problem}</Text>
+                ) : null}
+                {sorter.saveFailed ? <Text className="text-sm text-red-600">{ti('stock.error')}</Text> : null}
+                <ActionButton
+                  label={toSave.length > 0 ? `${ti('stock.save')} (${toSave.length})` : ti('stock.save')}
+                  onPress={onSave}
+                  disabled={!canSave}
+                  loading={sorter.saving}
+                />
+              </View>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+
+      <Sheet visible={ticketMenu} title={tt('ticketUpload')} onClose={() => setTicketMenu(false)}>
+        <View className="gap-3">
+          <ActionButton label={tt('ticketCamera')} onPress={() => uploadTicket('camera')} />
+          <ActionButton label={tt('ticketGallery')} onPress={() => uploadTicket('gallery')} />
+        </View>
+      </Sheet>
+
+      <CreateProductSheet
+        line={creating}
+        locations={locations}
+        creating={sorter.creating}
+        error={sorter.createError}
+        onClose={() => setCreating(null)}
+        onCreate={(input) => sorter.createProduct(input, () => setCreating(null))}
+      />
+
+      <AssociateSheet
+        line={associating}
+        products={sorter.storeProducts}
+        failed={sorter.associateFailed}
+        onClose={() => setAssociating(null)}
+        onPick={(lineId, productId) => sorter.associate(lineId, productId, () => setAssociating(null))}
+      />
+
+      <ConfirmDialog
+        visible={ignoring !== null}
+        tone="default"
+        title={t('ignoreTitle', { name: ignoring?.name ?? '' })}
+        message={t('ignoreMessage')}
+        confirmLabel={t('ignoreConfirm')}
+        cancelLabel={t('cancel')}
+        loading={sorter.ignoring}
+        onCancel={() => setIgnoring(null)}
+        onConfirm={() => ignoring && sorter.ignore(ignoring.id, () => setIgnoring(null))}
+      />
+
+      <ConfirmDialog
+        visible={warning}
+        tone="default"
+        title={ti('stock.missingDatesTitle')}
+        message={ti('stock.missingDatesMessage', { names: namesWithoutDate })}
+        confirmLabel={ti('stock.saveAnyway')}
+        cancelLabel={ti('stock.reviewDates')}
+        loading={sorter.saving}
+        onCancel={() => setWarning(false)}
+        onConfirm={() => {
+          setWarning(false);
+          save();
+        }}
+      />
+
+    </Screen>
+  );
+}

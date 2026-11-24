@@ -10,7 +10,7 @@ export function InventoryRow({ item, onPress }: { item: InventoryEntry; onPress?
 
   return (
     <Pressable onPress={onPress} className="flex-row items-center justify-between gap-3 px-6 py-3">
-      <Text className="w-8 text-center text-2xl">{item.emoji ?? '•'}</Text>
+      <Text className="w-8 text-center text-2xl">{item.emoji ?? ''}</Text>
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={1} className="text-base text-black dark:text-white">
           {item.name}
