@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Search, SlidersHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import {
 import { useProductSearch } from '@/features/products/use-product-search';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
+import { useRouter } from '@/lib/router';
 
 const PAGE_SIZE = 30;
 const SKELETONS = 9;
@@ -38,7 +39,7 @@ export default function StoreDetail() {
   const showSkeleton = products.loading || products.refreshing;
 
   const header = (
-    <View className="gap-6 pb-3">
+    <View className="gap-2 px-6 pb-3 pt-6">
       <View className="gap-3">
         <View className="flex-row items-center justify-between gap-4">
           {store ? (
@@ -101,11 +102,11 @@ export default function StoreDetail() {
 
   return (
     <Screen>
+      {header}
       <FlatList
         data={showSkeleton ? [] : products.items}
         keyExtractor={(p) => p.id}
-        contentContainerStyle={{ gap: 8, padding: 24 }}
-        ListHeaderComponent={header}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 24, paddingBottom: 24 }}
         onEndReached={products.loadMore}
         onEndReachedThreshold={0.6}
         renderItem={({ item: p }) => (

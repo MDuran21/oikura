@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -19,6 +19,7 @@ import { PendingStockCard } from '@/features/stock/pending-stock-card';
 import { useStockDraft, type DraftProduct } from '@/features/stock/use-stock-draft';
 import { isDateInputInvalid, isoToInput, parseDateInput } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
+import { useRouter } from '@/lib/router';
 
 const MAX_NAMES_IN_DIALOG = 3;
 

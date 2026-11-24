@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 
 import { trpc } from '@/lib/trpc';
+import { useRouter } from '@/lib/router';
 
 // Devuelve la función que abre el flujo del ticket. Sin cestas no se puede
 // subir un ticket: antes se pasa por crear la primera.

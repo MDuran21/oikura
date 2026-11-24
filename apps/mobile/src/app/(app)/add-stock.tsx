@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,6 +14,7 @@ import { useStockDraft } from '@/features/stock/use-stock-draft';
 import { isDateInputInvalid } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
+import { useRouter } from '@/lib/router';
 
 const MAX_NAMES_IN_TOAST = 3;
 const MAX_NAMES_IN_DIALOG = 3;

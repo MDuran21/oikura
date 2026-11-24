@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { ShopRow } from '@/features/shopping/shop-row';
 import { useShoppingList } from '@/features/shopping/use-shopping-list';
 import { trpc } from '@/lib/trpc';
 import { useIconColors } from '@/lib/use-icon-colors';
+import { useRouter } from '@/lib/router';
 
 type Line = { id: string; name: string; emoji: string | null; quantity: number };
 

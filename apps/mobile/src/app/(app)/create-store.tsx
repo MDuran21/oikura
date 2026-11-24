@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { ActionButton } from '@/components/action-button';
 import { HelpButton } from '@/components/help-button';
 import { TextField } from '@/components/text-field';
 import { trpc } from '@/lib/trpc';
+import { useRouter } from '@/lib/router';
 
 const SUGGESTIONS = ['Mercadona', 'Eroski', 'Carrefour', 'Lidl', 'Dia'];
 

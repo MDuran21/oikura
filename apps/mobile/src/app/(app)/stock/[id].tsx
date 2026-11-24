@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
 import { useStockEntries } from '@/features/inventory/use-stock-entries';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
+import { useRouter } from '@/lib/router';
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (

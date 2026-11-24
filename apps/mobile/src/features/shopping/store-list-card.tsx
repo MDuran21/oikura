@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { BellRing, ListChecks, PackageCheck } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Sheet } from '@/components/sheet';
 import { notifyNow } from '@/lib/notifications';
 import { useIconColors } from '@/lib/use-icon-colors';
+import { useRouter } from '@/lib/router';
 
 type ListStatus = 'writing' | 'shopping' | 'review';
 

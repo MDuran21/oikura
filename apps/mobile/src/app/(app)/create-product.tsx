@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
@@ -19,6 +19,7 @@ import { trpc, trpcClient } from '@/lib/trpc';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { useVoiceCapture } from '@/lib/use-voice-capture';
+import { useRouter } from '@/lib/router';
 
 export default function CreateProduct() {
   const { t, i18n } = useTranslation('shopping');

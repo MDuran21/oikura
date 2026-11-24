@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { EllipsisVertical, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +12,7 @@ import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { useStoreActions } from '@/features/stores/use-store-actions';
 import { useStoreSearch } from '@/features/stores/use-store-search';
 import { useIconColors } from '@/lib/use-icon-colors';
+import { useRouter } from '@/lib/router';
 
 export default function Stores() {
   const { t } = useTranslation('shopping');

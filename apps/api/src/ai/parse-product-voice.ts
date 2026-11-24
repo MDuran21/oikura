@@ -19,7 +19,7 @@ const TIMEOUT_MS = 15000
 const PROMPT = `El usuario ha dictado por voz un producto de supermercado para dar de alta en su inventario. El texto puede tener errores de transcripción. Extrae UN producto:
 - "name": nombre limpio del producto, con la primera letra en mayúscula, sin verbos ("añade", "crea"), sin cantidades y sin datos de duración o ubicación.
 - "category": "food" si es comestible o bebida; "non_food" si no lo es (limpieza, higiene personal, hogar, etc.); cadena vacía si no se puede saber.
-- "location": una de las ubicaciones de la lista dada, tal cual está escrita, si el usuario dice dónde se guarda; si no lo dice, cadena vacía.
+- "location": una de las ubicaciones de la lista dada, tal cual está escrita. Si el usuario dice dónde se guarda, usa esa. Si no lo dice, elige la que mejor encaje con el producto según dónde se guarda normalmente en una casa (p. ej. leche, ensaladilla o yogur → la ubicación de nevera; arroz, pasta o latas → la de despensa; helados o congelados → la de congelador; limpieza, higiene u otros no comestibles → la de "Otro"). Usa solo nombres de la lista dada; si ninguna encaja con claridad, cadena vacía.
 - "shelfLifeDays": días que dura el producto SIN abrir o cuando no trae fecha de caducidad (p. ej. fruta, verdura, pan). Solo si el usuario habla de duración sin mencionar la apertura ("dura una semana", "aguanta 5 días"). Convierte semanas a 7 días y meses a 30. Los números pueden venir en letras ("dos" = 2). Si no lo dice, 0.
 - "openedShelfLifeDays": días que dura UNA VEZ ABIERTO. Es esta, y no la anterior, siempre que el usuario mencione abrir, abierto, abierta, "al abrir", "tras abrir", "después de abrir" o "una vez abierto" junto a una duración. Mismas conversiones. Si no lo dice, 0.
 Ejemplos:
@@ -29,7 +29,7 @@ Ejemplos:
   "tomate frito, sin abrir dura 6 meses y abierto 3 días" -> shelfLifeDays 180, openedShelfLifeDays 3.
 Si el producto no es comestible, "shelfLifeDays" y "openedShelfLifeDays" son 0.
 - "emoji": un único emoji que represente el producto, o cadena vacía si no hay uno razonable.
-No inventes datos que el usuario no haya dicho. Si el texto no menciona ningún producto, devuelve "name" vacío.`
+Salvo la ubicación, no inventes datos que el usuario no haya dicho. Si el texto no menciona ningún producto, devuelve "name" vacío.`
 
 const RESPONSE_SCHEMA = {
   type: 'object',

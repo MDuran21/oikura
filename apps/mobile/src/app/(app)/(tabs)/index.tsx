@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import { Bell, ChevronRight, PackageCheck, ShoppingCart } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +20,7 @@ import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
 import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
 import { useStockEntries, type StockEntry } from '@/features/inventory/use-stock-entries';
+import { useRouter } from '@/lib/router';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
 

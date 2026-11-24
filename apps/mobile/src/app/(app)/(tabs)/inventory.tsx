@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
@@ -15,6 +15,7 @@ import { InventoryToolbar } from '@/features/inventory/inventory-toolbar';
 import { SortSheet } from '@/features/inventory/sort-sheet';
 import { useInventoryView } from '@/features/inventory/use-inventory-view';
 import { trpc } from '@/lib/trpc';
+import { useRouter } from '@/lib/router';
 
 type SheetName = 'sort' | 'filters' | null;
 
