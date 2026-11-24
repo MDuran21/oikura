@@ -4,12 +4,7 @@ import { and, asc, eq, listItem, location, notInArray, product, sql, store } fro
 import { parseProductVoice } from '../../ai/parse-product-voice'
 import { cleanEmoji, suggestEmojis } from '../../ai/suggest-emoji'
 import { householdProcedure, router } from '../init'
-import { normalizeName } from '../normalize'
-
-// El nombre del producto en la misma forma que normalizeName (minúsculas, sin tildes ni signos),
-// calculado en la base de datos para poder buscar sin traer todo el catálogo.
-const searchableName = sql`regexp_replace(translate(lower(${product.name}), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'), '[^a-z0-9]+', ' ', 'g')`
-const MAX_TOKENS = 6
+import { matchesAll, searchable, searchTokens } from '../search'
 
 export const productRouter = router({
   list: householdProcedure
@@ -59,7 +54,7 @@ export const productRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const offset = input.cursor ?? 0
-      const tokens = normalizeName(input.query).split(' ').filter(Boolean).slice(0, MAX_TOKENS)
+      const tokens = searchTokens(input.query)
       const prefix = tokens.join(' ')
 
       const rows = await ctx.db
@@ -81,7 +76,7 @@ export const productRouter = router({
           and(
             eq(product.householdId, ctx.household.id),
             input.storeId ? eq(product.storeId, input.storeId) : undefined,
-            ...tokens.map((token) => sql`${searchableName} like ${`%${token}%`}`),
+            ...matchesAll(product.name, tokens),
             input.excludeIds && input.excludeIds.length > 0 ? notInArray(product.id, input.excludeIds) : undefined,
             input.excludeOnList
               ? sql`not exists (select 1 from ${listItem} where ${listItem.productId} = ${product.id} and ${listItem.purchasedAt} is null)`
@@ -90,7 +85,7 @@ export const productRouter = router({
         )
         .orderBy(
           ...(input.suggestedFirst ? [sql`(${product.suggestedAt} is null)`] : []),
-          ...(prefix ? [sql`(${searchableName} like ${`${prefix}%`}) desc`] : []),
+          ...(prefix ? [sql`(${searchable(product.name)} like ${`${prefix}%`}) desc`] : []),
           asc(product.name),
           asc(product.id),
         )

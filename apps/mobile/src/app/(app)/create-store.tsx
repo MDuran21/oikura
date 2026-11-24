@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { HelpButton } from '@/components/help-button';
 import { TextField } from '@/components/text-field';
-import { useShowHelp } from '@/lib/help-preference';
 import { trpc } from '@/lib/trpc';
 
 const SUGGESTIONS = ['Mercadona', 'Eroski', 'Carrefour', 'Lidl', 'Dia'];
@@ -20,8 +19,6 @@ export default function CreateStore() {
   const queryClient = useQueryClient();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState('');
-  const [helpOpen, setHelpOpen] = useState(false);
-  const showHelp = useShowHelp();
 
   const create = useMutation(
     trpc.store.create.mutationOptions({
@@ -50,17 +47,10 @@ export default function CreateStore() {
           <View className="gap-2">
             <View className="flex-row items-center gap-3">
               <Text className="text-xl font-bold text-black dark:text-white">{t('newStore')}</Text>
-              <HelpButton label={t('howItWorks')} onPress={() => setHelpOpen((o) => !o)} />
+              <HelpButton label={t('howItWorks')} paragraphs={[t('howItWorksText')]} />
             </View>
             <Text className="text-base text-neutral-600 dark:text-neutral-300">{t('createIntro')}</Text>
           </View>
-
-          {showHelp && helpOpen ? (
-            <View className="gap-1 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
-              <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">{t('howItWorks')}</Text>
-              <Text className="text-sm text-neutral-700 dark:text-neutral-300">{t('howItWorksText')}</Text>
-            </View>
-          ) : null}
 
           <TextField
             label={t('nameLabel')}

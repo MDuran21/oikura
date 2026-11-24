@@ -10,7 +10,7 @@ export function useStockActions(onDone: () => void) {
   const options = {
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: trpc.stock.list.queryKey() }),
+        queryClient.invalidateQueries({ queryKey: trpc.stock.pathKey() }),
         queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
       ]);
       onDone();

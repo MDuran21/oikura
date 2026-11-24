@@ -18,29 +18,42 @@ const parseDay = (iso: string) => {
   return new Date(y, m - 1, d);
 };
 
-// Lo que hay en casa, listo para la vista de inventario. `entries` es undefined mientras carga.
+type StockRow = {
+  id: string;
+  name: string;
+  emoji: string | null;
+  category: 'food' | 'non_food';
+  openedShelfLifeDays: number | null;
+  quantity: number;
+  state: string;
+  frozenAt: Date | string | null;
+  expiresOn: string | null;
+  createdAt: Date | string;
+  locationName: string | null;
+  storeName: string;
+};
+
+// Una fila del servidor (stock.list o stock.search) en la forma que usa la vista.
+export function toStockEntry(row: StockRow): StockEntry {
+  return {
+    id: row.id,
+    name: row.name,
+    emoji: row.emoji,
+    category: row.category,
+    openedShelfLifeDays: row.openedShelfLifeDays,
+    needsDate: row.category === 'food' && row.expiresOn === null,
+    quantity: row.quantity,
+    locationName: row.locationName ?? '',
+    storeName: row.storeName,
+    status: row.state === 'draft' ? 'draft' : row.state === 'opened' ? 'opened' : 'active',
+    expiresAt: row.expiresOn ? parseDay(row.expiresOn) : null,
+    frozenAt: row.frozenAt ? new Date(row.frozenAt) : null,
+    addedAt: new Date(row.createdAt),
+  };
+}
+
+// Todo lo que hay en casa, para Inicio y avisos (el inventario usa la búsqueda paginada).
 export function useStockEntries() {
   const { data } = useQuery(trpc.stock.list.queryOptions());
-
-  const entries = useMemo<StockEntry[] | undefined>(
-    () =>
-      data?.map((row) => ({
-        id: row.id,
-        name: row.name,
-        emoji: row.emoji,
-        category: row.category,
-        openedShelfLifeDays: row.openedShelfLifeDays,
-        needsDate: row.category === 'food' && row.expiresOn === null,
-        quantity: row.quantity,
-        locationName: row.locationName ?? '',
-        storeName: row.storeName,
-        status: row.state === 'draft' ? 'draft' : row.state === 'opened' ? 'opened' : 'active',
-        expiresAt: row.expiresOn ? parseDay(row.expiresOn) : null,
-        frozenAt: row.frozenAt ? new Date(row.frozenAt) : null,
-        addedAt: new Date(row.createdAt),
-      })),
-    [data],
-  );
-
-  return entries;
+  return useMemo<StockEntry[] | undefined>(() => data?.map(toStockEntry), [data]);
 }

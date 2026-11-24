@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
 import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
@@ -14,7 +14,6 @@ import { InventoryRow } from '@/features/inventory/inventory-row';
 import { InventoryToolbar } from '@/features/inventory/inventory-toolbar';
 import { SortSheet } from '@/features/inventory/sort-sheet';
 import { useInventoryView } from '@/features/inventory/use-inventory-view';
-import { useStockEntries } from '@/features/inventory/use-stock-entries';
 import { trpc } from '@/lib/trpc';
 
 type SheetName = 'sort' | 'filters' | null;
@@ -23,8 +22,7 @@ export default function Inventory() {
   const { t } = useTranslation('inventory');
   const { expiry, saved, savedAt } = useLocalSearchParams<{ expiry?: string; saved?: string; savedAt?: string }>();
   const router = useRouter();
-  const entries = useStockEntries();
-  const view = useInventoryView(entries ?? [], expiry);
+  const view = useInventoryView(expiry);
   // Los filtros ofrecen todas las ubicaciones y cestas que existen, no solo las que ya tienen algo.
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
   const { data: stores } = useQuery(trpc.store.list.queryOptions());
@@ -57,22 +55,35 @@ export default function Inventory() {
         />
       </View>
 
+      {view.refreshing && view.items ? (
+        <View className="items-center pb-2">
+          <ActivityIndicator size="small" />
+        </View>
+      ) : null}
+
       <FlatList
-        data={view.items}
+        data={view.items ?? []}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: TabContentPadding }}
+        onEndReached={view.loadMore}
+        onEndReachedThreshold={0.6}
+        ListFooterComponent={view.loadingMore ? <ActivityIndicator className="py-4" /> : undefined}
         ItemSeparatorComponent={() => <View className="mx-6 h-px bg-neutral-200 dark:bg-neutral-800" />}
         ListEmptyComponent={
-          entries === undefined ? (
+          view.loading ? (
             <View className="gap-2 px-6 py-3">
               {[0, 1, 2, 3, 4].map((i) => (
                 <Skeleton key={i} className="h-12 rounded-xl" />
               ))}
             </View>
+          ) : view.failed ? (
+            <Pressable onPress={view.retry} className="px-6 py-6">
+              <Text className="text-base text-red-600">{t('stock.searchError')}</Text>
+            </Pressable>
           ) : (
             <Text className="px-6 py-6 text-base text-neutral-500 dark:text-neutral-400">
-              {entries.length === 0 ? t('empty') : t('noResults')}
+              {view.unfiltered ? t('empty') : t('noResults')}
             </Text>
           )
         }

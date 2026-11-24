@@ -1,8 +1,32 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, inArray, location, product, stockItem, store } from '@oikura/db'
+import { and, asc, desc, eq, inArray, isNotNull, isNull, location, or, product, sql, stockItem, store } from '@oikura/db'
+import { matchesAll, searchTokens } from '../search'
 import type { AppContext } from '../context'
 import { householdProcedure, router } from '../init'
+
+
+// "Caduca pronto" mira como mucho estos días por delante (igual que la app).
+const UPCOMING_WINDOW_DAYS = 14
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+// Orden por caducidad: con fecha primero (lo más urgente arriba), luego congelados, luego sin fecha.
+const expiryBucket = sql<number>`case when ${stockItem.frozenAt} is not null then 1 when ${stockItem.expiresOn} is not null then 0 else 2 end`
+const expiryKey = sql<string>`coalesce(${stockItem.expiresOn}, '9999-12-31'::date)::text`
+// Como texto para no perder los microsegundos al pasarla por el cursor.
+const createdKey = sql<string>`${stockItem.createdAt}::text`
+
+// El cursor son los valores de orden de la última fila de la página, en JSON.
+const cursorSchema = z.array(z.union([z.string(), z.number()])).max(4)
+function readCursor(raw: string | null | undefined) {
+  if (!raw) return null
+  try {
+    const parsed = cursorSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
 
 export const stockRouter = router({
   // Lo que hay en casa: stock en borrador, activo o abierto (lo consumido o caducado no sale).
@@ -33,6 +57,116 @@ export const stockRouter = router({
         ),
       ),
   ),
+
+  // Inventario paginado: búsqueda, filtros y orden se hacen aquí, y el móvil pide página a página.
+  // Paginación por cursor (los valores de orden de la última fila), no por posición: si consumes o
+  // tiras algo mientras haces scroll, la página siguiente no se salta ni repite nada.
+  search: householdProcedure
+    .input(
+      z.object({
+        query: z.string().max(80).default(''),
+        sort: z.enum(['expiry', 'name', 'recent']).default('expiry'),
+        locations: z.array(z.string().max(80)).max(50).default([]),
+        stores: z.array(z.string().max(80)).max(50).default([]),
+        states: z.array(z.enum(['opened', 'frozen', 'draft'])).max(3).default([]),
+        expiry: z.array(z.enum(['expired', 'soon', 'noDate'])).max(3).default([]),
+        // El "hoy" del móvil, para que caducado / caduca pronto sea en su zona horaria.
+        today: z.string().regex(ISO_DATE),
+        limit: z.number().int().min(1).max(50).default(30),
+        cursor: z.string().max(400).nullish(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const after = readCursor(input.cursor)
+      const today = sql`${input.today}::date`
+
+      // Dentro de un grupo basta con cumplir una opción; entre grupos hay que cumplirlos todos.
+      const states = input.states.map((s) =>
+        s === 'frozen' ? isNotNull(stockItem.frozenAt) : eq(stockItem.state, s),
+      )
+      const expiry = input.expiry.map((e) =>
+        and(
+          isNull(stockItem.frozenAt),
+          e === 'noDate'
+            ? isNull(stockItem.expiresOn)
+            : e === 'expired'
+              ? sql`${stockItem.expiresOn} < ${today}`
+              : sql`${stockItem.expiresOn} between ${today} and ${today} + ${UPCOMING_WINDOW_DAYS}`,
+        ),
+      )
+
+      const cursorCondition = !after
+        ? undefined
+        : input.sort === 'expiry'
+          ? sql`(${expiryBucket}, coalesce(${stockItem.expiresOn}, '9999-12-31'::date), ${product.name}, ${stockItem.id}) > (${after[0]}::int, ${after[1]}::date, ${after[2]}, ${after[3]}::uuid)`
+          : input.sort === 'name'
+            ? sql`(${product.name}, ${stockItem.id}) > (${after[0]}, ${after[1]}::uuid)`
+            : sql`(${stockItem.createdAt}, ${stockItem.id}) < (${after[0]}::timestamp, ${after[1]}::uuid)`
+
+      const order =
+        input.sort === 'expiry'
+          ? [asc(expiryBucket), sql`coalesce(${stockItem.expiresOn}, '9999-12-31'::date) asc`, asc(product.name), asc(stockItem.id)]
+          : input.sort === 'name'
+            ? [asc(product.name), asc(stockItem.id)]
+            : [desc(stockItem.createdAt), desc(stockItem.id)]
+
+      const rows = await ctx.db
+        .select({
+          id: stockItem.id,
+          name: product.name,
+          emoji: product.emoji,
+          category: product.category,
+          openedShelfLifeDays: product.openedShelfLifeDays,
+          quantity: stockItem.quantity,
+          state: stockItem.state,
+          frozenAt: stockItem.frozenAt,
+          expiresOn: stockItem.expiresOn,
+          createdAt: stockItem.createdAt,
+          locationName: location.name,
+          storeName: store.name,
+          bucket: expiryBucket,
+          expiryKey,
+          createdKey,
+        })
+        .from(stockItem)
+        .innerJoin(product, eq(product.id, stockItem.productId))
+        .innerJoin(store, eq(store.id, product.storeId))
+        .leftJoin(location, eq(location.id, stockItem.locationId))
+        .where(
+          and(
+            eq(stockItem.householdId, ctx.household.id),
+            inArray(stockItem.state, ['draft', 'active', 'opened']),
+            ...matchesAll(product.name, searchTokens(input.query)),
+            input.locations.length > 0 ? inArray(location.name, input.locations) : undefined,
+            input.stores.length > 0 ? inArray(store.name, input.stores) : undefined,
+            states.length > 0 ? or(...states) : undefined,
+            expiry.length > 0 ? or(...expiry) : undefined,
+            cursorCondition,
+          ),
+        )
+        .orderBy(...order)
+        // Una de más para saber si hay otra página sin contar todo.
+        .limit(input.limit + 1)
+
+      const hasMore = rows.length > input.limit
+      const page = hasMore ? rows.slice(0, input.limit) : rows
+      const last = page[page.length - 1]
+      const nextCursor =
+        hasMore && last
+          ? JSON.stringify(
+              input.sort === 'expiry'
+                ? [Number(last.bucket), last.expiryKey, last.name, last.id]
+                : input.sort === 'name'
+                  ? [last.name, last.id]
+                  : [last.createdKey, last.id],
+            )
+          : null
+
+      return {
+        items: page.map(({ bucket: _b, expiryKey: _e, createdKey: _c, ...item }) => item),
+        nextCursor,
+      }
+    }),
 
   // Guarda en casa lo que has elegido de tus productos. Cada fila es una tanda de unidades con
   // su ubicación y su caducidad, así un mismo producto puede entrar con fechas distintas.

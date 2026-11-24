@@ -74,7 +74,6 @@ export function CreateProductSheet({ line, locations, creating, error, onClose, 
         <LocationPicker locations={locations} value={locationId} onChange={setLocationId} />
 
         <DurationFields
-          helpAsAlert
           category={category}
           shelfLife={shelfLife}
           onShelfLifeChange={setShelfLife}

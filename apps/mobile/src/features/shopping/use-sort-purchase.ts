@@ -13,7 +13,7 @@ export function useSortPurchase(storeId: string) {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: toSortKey }),
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.stock.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.stock.pathKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
     ]);
 

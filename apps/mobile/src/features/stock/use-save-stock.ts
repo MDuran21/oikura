@@ -13,7 +13,7 @@ export function useSaveStock(onSaved: () => void) {
     trpc.stock.create.mutationOptions({
       onSuccess: async () => {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: trpc.stock.list.queryKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.stock.pathKey() }),
           // Puede haber cambiado la ubicación habitual de algún producto.
           queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
         ]);

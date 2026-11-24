@@ -35,5 +35,6 @@
       "noSpeech": "No te he oído. Inténtalo otra vez.",
       "failed": "No he podido entender el producto. Prueba otra vez o escríbelo."
     }
-  }
+  },
+  "close": "Cerrar"
 }
