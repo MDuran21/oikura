@@ -77,7 +77,8 @@
     "acceptLabel": "Aceptar para guardar",
     "acceptedLabel": "Aceptado para guardar",
     "datePast": "La fecha no puede ser anterior a hoy",
-    "dateFar": "La fecha no puede pasar de 10 años desde hoy"
+    "dateFar": "La fecha no puede pasar de 10 años desde hoy",
+    "searchError": "No se ha podido buscar. Toca para reintentar."
   },
   "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos.",
   "actions": {

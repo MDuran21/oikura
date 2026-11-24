@@ -169,5 +169,6 @@
   "durationHelpClose": "Close",
   "datePast": "The date can't be before today",
   "dateFar": "The date can't be more than 10 years from today",
-  "dateInvalid": "Invalid date"
+  "dateInvalid": "Invalid date",
+  "searchError": "Couldn't search. Tap to retry."
 }

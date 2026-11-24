@@ -8,14 +8,13 @@ export function useSortPurchase(storeId: string) {
   const toSortKey = trpc.list.toSort.queryKey({ storeId });
 
   const query = useQuery(trpc.list.toSort.queryOptions({ storeId }));
-  const products = useQuery(trpc.product.list.queryOptions({ storeId }));
 
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: toSortKey }),
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.stock.list.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.product.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
     ]);
 
   const associate = useMutation(trpc.list.associate.mutationOptions({ onSuccess: refresh }));
@@ -34,7 +33,6 @@ export function useSortPurchase(storeId: string) {
     loading: query.isPending,
     lines,
     loose: lines.filter((l) => l.productId === null),
-    storeProducts: products.data,
     // Cuántas líneas quedan ahora mismo por ordenar (lee la caché ya refrescada).
     remaining: () => queryClient.getQueryData(toSortKey)?.length ?? 0,
     associate: (id: string, productId: string, onDone: () => void) =>

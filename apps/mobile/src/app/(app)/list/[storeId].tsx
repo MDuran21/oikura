@@ -109,7 +109,7 @@ export default function ShoppingListScreen() {
   </View>
 
   <AddToList
-    suggestable={list.suggestable}
+    storeId={storeId}
     onAddNames={list.addNames}
     onAddExisting={list.addExisting}
     adding={list.adding}

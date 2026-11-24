@@ -1,9 +1,15 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, location, product, store } from '@oikura/db'
+import { and, asc, eq, listItem, location, notInArray, product, sql, store } from '@oikura/db'
 import { parseProductVoice } from '../../ai/parse-product-voice'
 import { cleanEmoji, suggestEmojis } from '../../ai/suggest-emoji'
 import { householdProcedure, router } from '../init'
+import { normalizeName } from '../normalize'
+
+// El nombre del producto en la misma forma que normalizeName (minúsculas, sin tildes ni signos),
+// calculado en la base de datos para poder buscar sin traer todo el catálogo.
+const searchableName = sql`regexp_replace(translate(lower(${product.name}), 'áàâäéèêëíìîïóòôöúùûüñç', 'aaaaeeeeiiiioooouuuunc'), '[^a-z0-9]+', ' ', 'g')`
+const MAX_TOKENS = 6
 
 export const productRouter = router({
   list: householdProcedure
@@ -32,6 +38,72 @@ export const productRouter = router({
         )
         .orderBy(asc(product.name)),
     ),
+
+  // Búsqueda paginada de productos. Filtra y ordena en el servidor y devuelve una página cada vez,
+  // para no descargar el catálogo entero en el móvil. Cada palabra escrita tiene que aparecer en el
+  // nombre ("leche ent" encuentra "Leche entera"); primero las sugerencias (si se pide), luego lo que
+  // empieza por lo escrito y después por orden alfabético.
+  search: householdProcedure
+    .input(
+      z.object({
+        query: z.string().max(80).default(''),
+        storeId: z.string().uuid().optional(),
+        // Fuera los que ya están apuntados (y sin comprar) en la lista de esa cesta.
+        excludeOnList: z.boolean().optional(),
+        excludeIds: z.array(z.string().uuid()).max(100).optional(),
+        suggestedFirst: z.boolean().optional(),
+        limit: z.number().int().min(1).max(50).default(20),
+        // Posición de la página (offset). La pone sola la paginación infinita.
+        cursor: z.number().int().min(0).nullish(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const offset = input.cursor ?? 0
+      const tokens = normalizeName(input.query).split(' ').filter(Boolean).slice(0, MAX_TOKENS)
+      const prefix = tokens.join(' ')
+
+      const rows = await ctx.db
+        .select({
+          id: product.id,
+          name: product.name,
+          emoji: product.emoji,
+          storeId: product.storeId,
+          storeName: store.name,
+          category: product.category,
+          defaultLocationId: product.defaultLocationId,
+          shelfLifeDays: product.shelfLifeDays,
+          openedShelfLifeDays: product.openedShelfLifeDays,
+          suggested: sql<boolean>`${product.suggestedAt} is not null`,
+        })
+        .from(product)
+        .innerJoin(store, eq(store.id, product.storeId))
+        .where(
+          and(
+            eq(product.householdId, ctx.household.id),
+            input.storeId ? eq(product.storeId, input.storeId) : undefined,
+            ...tokens.map((token) => sql`${searchableName} like ${`%${token}%`}`),
+            input.excludeIds && input.excludeIds.length > 0 ? notInArray(product.id, input.excludeIds) : undefined,
+            input.excludeOnList
+              ? sql`not exists (select 1 from ${listItem} where ${listItem.productId} = ${product.id} and ${listItem.purchasedAt} is null)`
+              : undefined,
+          ),
+        )
+        .orderBy(
+          ...(input.suggestedFirst ? [sql`(${product.suggestedAt} is null)`] : []),
+          ...(prefix ? [sql`(${searchableName} like ${`${prefix}%`}) desc`] : []),
+          asc(product.name),
+          asc(product.id),
+        )
+        // Uno de más para saber si hay otra página sin contar todo.
+        .limit(input.limit + 1)
+        .offset(offset)
+
+      const hasMore = rows.length > input.limit
+      return {
+        items: hasMore ? rows.slice(0, input.limit) : rows,
+        nextCursor: hasMore ? offset + input.limit : null,
+      }
+    }),
 
   // Convierte un dictado (ya transcrito) en los datos de un producto para rellenar el formulario.
   // No crea nada: la app lo muestra y el usuario revisa y guarda.

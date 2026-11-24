@@ -11,7 +11,6 @@ export function useShoppingList(storeId: string) {
   const listKey = trpc.list.get.queryKey({ storeId });
 
   const list = useQuery(trpc.list.get.queryOptions({ storeId }));
-  const catalog = useQuery(trpc.product.list.queryOptions({ storeId }));
   const suggestionList = useQuery(trpc.suggestion.list.queryOptions({ storeId }));
   // Al decidir una sugerencia desaparece al momento, sin esperar al servidor.
   const [decided, setDecided] = useState<string[]>([]);
@@ -23,6 +22,8 @@ export function useShoppingList(storeId: string) {
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey({ id: storeId }) }),
       queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
+      // Lo apuntado deja de salir en el buscador.
+      queryClient.invalidateQueries({ queryKey: trpc.product.search.pathKey() }),
     ]);
 
   const add = useMutation(trpc.list.add.mutationOptions({ onSuccess: refresh }));
@@ -82,13 +83,6 @@ export function useShoppingList(storeId: string) {
   const suggestions = (suggestionList.data ?? []).filter((s) => !decided.includes(s.id));
 
   // Para sugerir al escribir: moldes de la cesta que no están ya apuntados.
-  const onListIds = new Set(items?.map((item) => item.productId));
-  // Las que están en sugerencias salen primero y marcadas.
-  const suggestedIds = new Set(suggestions.map((s) => s.id));
-  const suggestable = (catalog.data ?? [])
-    .filter((p) => !onListIds.has(p.id))
-    .map((p) => ({ ...p, suggested: suggestedIds.has(p.id) }))
-    .sort((a, b) => Number(b.suggested) - Number(a.suggested));
 
   return {
     items,
@@ -106,7 +100,6 @@ export function useShoppingList(storeId: string) {
       setDecided((all) => [...all, productId]);
       dismiss.mutate({ productId });
     },
-    suggestable,
     loading: list.isPending || (list.isFetching && mutating === 0),
     addNames: (names: string[]) => add.mutate({ storeId, names }),
     addExisting: (productId: string) => {

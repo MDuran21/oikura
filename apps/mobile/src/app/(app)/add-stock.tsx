@@ -26,7 +26,6 @@ export default function AddStock() {
   const { t: tc } = useTranslation('common');
   const router = useRouter();
 
-  const { data: products } = useQuery(trpc.product.list.queryOptions());
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
   const draft = useStockDraft();
 
@@ -72,7 +71,7 @@ export default function AddStock() {
               <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
             </Pressable>
           </View>
-          <ProductSearch products={products} excludedIds={excludedIds} onPick={draft.add} />
+          <ProductSearch excludedIds={excludedIds} onPick={draft.add} />
         </View>
 
         <ScrollView

@@ -15,7 +15,7 @@ export function useSaveStock(onSaved: () => void) {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: trpc.stock.list.queryKey() }),
           // Puede haber cambiado la ubicación habitual de algún producto.
-          queryClient.invalidateQueries({ queryKey: trpc.product.list.queryKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
         ]);
         onSaved();
       },

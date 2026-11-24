@@ -22,7 +22,7 @@ export function useCreateProduct() {
     trpc.product.create.mutationOptions({
       onSuccess: async () => {
         await Promise.all([
-          queryClient.invalidateQueries({ queryKey: trpc.product.list.queryKey() }),
+          queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
         ]);
@@ -36,7 +36,7 @@ export function useCreateProduct() {
         if (!input.emoji) {
           trpcClient.product.fillEmoji
             .mutate({ id: created.id })
-            .then(() => sharedClient.invalidateQueries({ queryKey: trpc.product.list.queryKey() }))
+            .then(() => sharedClient.invalidateQueries({ queryKey: trpc.product.pathKey() }))
             .catch(() => {});
         }
         onCreated();

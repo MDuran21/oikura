@@ -1,54 +1,57 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
-import { normalizeText } from '@/lib/text';
+import { useProductSearch } from '@/features/products/use-product-search';
 
 import type { DraftProduct } from './use-stock-draft';
 
 const MAX_RESULTS = 6;
 
 type Props = {
-  // undefined mientras cargan los productos.
-  products: DraftProduct[] | undefined;
   // Los que ya están en la lista no se vuelven a proponer.
   excludedIds: string[];
   onPick: (product: DraftProduct) => void;
 };
 
-// Buscador entre tus productos. Los resultados se despliegan justo debajo, por encima del resto
-// de la pantalla; al elegir uno, el buscador se vacía para poder añadir otro.
-export function ProductSearch({ products, excludedIds, onPick }: Props) {
+// Buscador entre tus productos (de todas las cestas), contra el servidor. Los resultados se despliegan
+// justo debajo, por encima del resto de la pantalla; al elegir uno, el buscador se vacía.
+export function ProductSearch({ excludedIds, onPick }: Props) {
   const { t } = useTranslation('inventory');
   const [text, setText] = useState('');
-
-  const query = normalizeText(text);
-  const results =
-    query.length === 0 || !products
-      ? []
-      : products
-          .filter((p) => !excludedIds.includes(p.id) && normalizeText(p.name).includes(query))
-          .slice(0, MAX_RESULTS);
+  const search = useProductSearch(text, { excludeIds: excludedIds, pageSize: MAX_RESULTS, minLength: 1 });
+  const open = text.trim().length > 0;
 
   return (
     <View style={{ zIndex: 20 }}>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        placeholder={t('stock.searchPlaceholder')}
-        placeholderTextColor="#9ca3af"
-        autoCorrect={false}
-        className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
-      />
+      <View className="justify-center">
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder={t('stock.searchPlaceholder')}
+          placeholderTextColor="#9ca3af"
+          autoCorrect={false}
+          className="rounded-lg border border-neutral-300 bg-white py-2.5 pl-3 pr-10 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+        />
+        {open && search.refreshing ? <ActivityIndicator size="small" style={{ position: 'absolute', right: 12 }} /> : null}
+      </View>
 
-      {query.length > 0 ? (
+      {open ? (
         <View
           style={{ position: 'absolute', top: 52, left: 0, right: 0, elevation: 8 }}
           className="overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900">
-          {results.length === 0 ? (
+          {search.failed ? (
+            <Pressable onPress={search.retry} className="px-4 py-3">
+              <Text className="text-base text-red-600">{t('stock.searchError')}</Text>
+            </Pressable>
+          ) : search.empty ? (
             <Text className="px-4 py-3 text-base text-neutral-500 dark:text-neutral-400">{t('stock.noMatches')}</Text>
+          ) : search.items.length === 0 ? (
+            <View className="px-4 py-3">
+              <ActivityIndicator size="small" />
+            </View>
           ) : (
-            results.map((p) => (
+            search.items.map((p) => (
               <Pressable
                 key={p.id}
                 onPress={() => {

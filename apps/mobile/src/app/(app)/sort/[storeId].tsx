@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/action-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
+import { Toast } from '@/components/toast';
 import { Skeleton } from '@/components/skeleton';
 import { AssociateSheet } from '@/features/shopping/associate-sheet';
 import { CreateProductSheet } from '@/features/shopping/create-product-sheet';
@@ -59,6 +60,7 @@ export default function SortPurchase() {
   const [associating, setAssociating] = useState<Target | null>(null);
   const [ignoring, setIgnoring] = useState<Target | null>(null);
   const [warning, setWarning] = useState(false);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
   // Mientras se guarda no se puede salir de la página (ni con el gesto o el botón atrás del sistema).
   // `leaving` deja pasar la navegación propia que se hace al terminar con éxito.
@@ -212,9 +214,13 @@ export default function SortPurchase() {
       () => {
         savedIds.forEach((id) => draft.remove(id));
         setAccepted(new Set());
-        if (sorter.remaining() > 0) return;
         const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '');
         const saved = names.length === 1 ? ti('stock.savedOne', { name: shown }) : ti('stock.savedMany', { names: shown });
+        // Si aún queda algo por ordenar, el aviso se da aquí mismo.
+        if (sorter.remaining() > 0) {
+          setToast({ id: Date.now(), text: saved });
+          return;
+        }
         leaving.current = true;
         router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
       },
@@ -266,10 +272,8 @@ export default function SortPurchase() {
           <TicketReview
             items={review.items}
             notOnTicket={review.notOnTicket}
-            options={[
-              ...sorter.lines.map((l) => ({ kind: 'line' as const, id: l.id, name: l.name })),
-              ...(sorter.storeProducts ?? []).map((p) => ({ kind: 'product' as const, id: p.id, name: p.name })),
-            ]}
+            storeId={storeId}
+            lines={sorter.lines.map((l) => ({ id: l.id, name: l.name }))}
             applying={sorter.applyTicket.isPending}
             failed={sorter.applyTicket.isError}
             onApply={applyTicket}
@@ -352,6 +356,8 @@ export default function SortPurchase() {
         )}
       </ScrollView>
 
+      <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
+
       <Sheet visible={ticketMenu} title={tt('ticketUpload')} onClose={() => setTicketMenu(false)}>
         <View className="gap-3">
           <ActionButton label={tt('ticketCamera')} onPress={() => uploadTicket('camera')} />
@@ -370,7 +376,7 @@ export default function SortPurchase() {
 
       <AssociateSheet
         line={associating}
-        products={sorter.storeProducts}
+        storeId={storeId}
         failed={sorter.associateFailed}
         onClose={() => setAssociating(null)}
         onPick={(lineId, productId) => sorter.associate(lineId, productId, () => setAssociating(null))}

@@ -77,7 +77,8 @@
     "acceptLabel": "Accept to save",
     "acceptedLabel": "Accepted to save",
     "datePast": "The date can't be before today",
-    "dateFar": "The date can't be more than 10 years from today"
+    "dateFar": "The date can't be more than 10 years from today",
+    "searchError": "Couldn't search. Tap to retry."
   },
   "empty": "You have nothing at home yet. Tap + to add products.",
   "actions": {

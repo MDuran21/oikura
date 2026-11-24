@@ -1,10 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { Sheet } from '@/components/sheet';
+import { useProductSearch } from '@/features/products/use-product-search';
 import { normalizeText } from '@/lib/text';
 
 export type TicketTarget = { kind: 'line' | 'product'; id: string; name: string } | null;
@@ -45,7 +46,9 @@ const labelOf = (choice: Choice, t: (k: string) => string) =>
 type Props = {
   items: TicketItem[];
   notOnTicket: { id: string; name: string }[];
-  options: Option[];
+  storeId: string;
+  // Lo comprado sin ordenar: son pocas líneas y se filtran aquí mismo.
+  lines: { id: string; name: string }[];
   applying: boolean;
   failed: boolean;
   onApply: (resolutions: { rawName: string; quantity: number; choice: Choice }[]) => void;
@@ -53,7 +56,7 @@ type Props = {
 };
 
 // Revisión del ticket: lo seguro va plegado y solo hay que mirar lo dudoso.
-export function TicketReview({ items, notOnTicket, options, applying, failed, onApply, onCancel }: Props) {
+export function TicketReview({ items, notOnTicket, storeId, lines, applying, failed, onApply, onCancel }: Props) {
   const { t } = useTranslation('shopping');
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [confirmed, setConfirmed] = useState<Set<number>>(new Set());
@@ -78,7 +81,13 @@ export function TicketReview({ items, notOnTicket, options, applying, failed, on
     onApply(items.map((i) => ({ rawName: i.rawName, quantity: i.quantity, choice: choiceOf(i) })));
 
   const query = normalizeText(text);
-  const shown = options.filter((o) => query.length === 0 || normalizeText(o.name).includes(query)).slice(0, 10);
+  const products = useProductSearch(text, { storeId, enabled: changing !== null });
+  const shown: Option[] = [
+    ...lines
+      .filter((l) => query.length === 0 || normalizeText(l.name).includes(query))
+      .map((l) => ({ kind: 'line' as const, id: l.id, name: l.name })),
+    ...products.items.map((p) => ({ kind: 'product' as const, id: p.id, name: p.name })),
+  ];
 
   const pick = (choice: Choice) => {
     if (changing) setChoices((c) => ({ ...c, [changing.index]: choice }));
@@ -170,10 +179,25 @@ export function TicketReview({ items, notOnTicket, options, applying, failed, on
             autoCorrect={false}
             className="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-base text-black dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
           />
-          <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 280 }} contentContainerStyle={{ gap: 8 }}>
-            {shown.map((o) => (
+          <FlatList
+            data={shown}
+            keyExtractor={(o) => `${o.kind}-${o.id}`}
+            keyboardShouldPersistTaps="handled"
+            style={{ maxHeight: 280 }}
+            contentContainerStyle={{ gap: 8 }}
+            onEndReached={products.loadMore}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              products.loading || products.loadingMore || products.refreshing ? (
+                <ActivityIndicator className="py-2" />
+              ) : products.failed ? (
+                <Pressable onPress={products.retry} className="py-2">
+                  <Text className="text-sm text-red-600">{t('searchError')}</Text>
+                </Pressable>
+              ) : undefined
+            }
+            renderItem={({ item: o }) => (
               <Pressable
-                key={`${o.kind}-${o.id}`}
                 onPress={() => pick(o)}
                 className="flex-row items-center gap-2 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
                 <Text numberOfLines={1} className="flex-1 text-base text-black dark:text-white">
@@ -183,8 +207,8 @@ export function TicketReview({ items, notOnTicket, options, applying, failed, on
                   {o.kind === 'line' ? t('ticketLineTag') : t('ticketProductTag')}
                 </Text>
               </Pressable>
-            ))}
-          </ScrollView>
+            )}
+          />
           <View className="flex-row gap-3">
             <Pressable onPress={() => pick({ kind: 'new' })} className="flex-1 items-center rounded-xl bg-sky-100 py-3 dark:bg-sky-950">
               <Text className="text-base font-medium text-sky-700 dark:text-sky-300">{t('ticketNew')}</Text>

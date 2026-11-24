@@ -3,16 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
+import { useProductSearch } from '@/features/products/use-product-search';
 import { useIconColors } from '@/lib/use-icon-colors';
-import { normalizeText } from '@/lib/text';
 
 const MAX_SUGGESTIONS = 4;
 
-type Product = { id: string; name: string; emoji: string | null; suggested?: boolean };
-
 type Props = {
-  // Moldes de la cesta que todavía no están apuntados.
-  suggestable: Product[];
+  storeId: string;
   onAddNames: (names: string[]) => void;
   onAddExisting: (productId: string) => void;
   adding: boolean;
@@ -20,7 +17,7 @@ type Props = {
 
 // Campo para apuntar. Acepta varias cosas separadas por comas y, mientras escribes,
 // propone moldes que ya tienes para no crear duplicados parecidos.
-export function AddToList({ suggestable, onAddNames, onAddExisting, adding }: Props) {
+export function AddToList({ storeId, onAddNames, onAddExisting, adding }: Props) {
   const { t } = useTranslation('shopping');
   const icons = useIconColors();
   const [text, setText] = useState('');
@@ -30,11 +27,17 @@ export function AddToList({ suggestable, onAddNames, onAddExisting, adding }: Pr
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
 
-  const query = normalizeText(text);
-  const suggestions =
-    query.length < 2
-      ? []
-      : suggestable.filter((p) => normalizeText(p.name).includes(query)).slice(0, MAX_SUGGESTIONS);
+  // Con varias cosas separadas por comas, se busca solo la que estás escribiendo (la última).
+  const lastComma = text.lastIndexOf(',');
+  const current = text.slice(lastComma + 1);
+  const search = useProductSearch(current, {
+    storeId,
+    excludeOnList: true,
+    suggestedFirst: true,
+    pageSize: MAX_SUGGESTIONS,
+    minLength: 2,
+  });
+  const suggestions = search.items;
 
   const submit = () => {
     if (names.length === 0) return;
@@ -73,7 +76,8 @@ export function AddToList({ suggestable, onAddNames, onAddExisting, adding }: Pr
           key={p.id}
           onPress={() => {
             onAddExisting(p.id);
-            setText('');
+            // Se quita lo que estabas escribiendo y se conserva lo anterior a la última coma.
+            setText(lastComma >= 0 ? `${text.slice(0, lastComma + 1)} ` : '');
           }}
           className="flex-row items-center gap-3 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800">
           {p.emoji ? <Text className="text-base">{p.emoji}</Text> : null}
