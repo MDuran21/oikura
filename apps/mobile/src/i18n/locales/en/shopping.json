@@ -61,7 +61,6 @@
   "storesSubtitle": "List of supermarkets with the products linked to each one",
   "addPlaceholder": "Milk, eggs, bread…",
   "add": "Add",
-  "alreadyHave": "already yours",
   "increase": "Add one more",
   "decrease": "Remove one",
   "removeFromList": "Remove from list",
@@ -195,5 +194,14 @@
   "updateProductError": "Couldn't save the changes. Try again.",
   "productLoadError": "Couldn't load the product. Tap to retry.",
   "deleteProductWithStock_one": "You're about to delete \"{{name}}\". This is irreversible and can't be undone. It has {{count}} item in your inventory and it will be deleted too.",
-  "deleteProductWithStock_other": "You're about to delete \"{{name}}\". This is irreversible and can't be undone. It has {{count}} items in your inventory and they will be deleted too."
+  "deleteProductWithStock_other": "You're about to delete \"{{name}}\". This is irreversible and can't be undone. It has {{count}} items in your inventory and they will be deleted too.",
+  "addTitle": "Add to the list",
+  "addHelpTitle": "Add to the list",
+  "addHelpSearch": "Type what you want to buy. As you type, the products in this basket that match are searched. If yours shows up, tap it and it's added already linked.",
+  "addHelpNone": "If none shows up, or none is the one you want, add what you typed with the link below (or with the keyboard's enter key when there are no suggestions). It will stay unlinked and you can sort it out after the shopping.",
+  "addNoProduct": "No product with that name.",
+  "addAsText": "Add \"{{name}}\"",
+  "addNoneOfThese": "None of these? Add \"{{name}}\"",
+  "alreadyOnList": "already on the list",
+  "inInventory": "{{count}} already in your inventory"
 }

@@ -53,6 +53,9 @@ export default function ShoppingListScreen() {
   const total = list.items?.length ?? 0;
   const ready = !list.loading && store !== undefined;
   const shopping = store?.shopping ?? false;
+  // Líneas de texto apuntándose ahora: se enseñan como esqueletos en su sitio hasta que llegan.
+  const addingText = list.addingText;
+  const lineSkeletons = Array.from({ length: addingText }, (_, i) => <Skeleton key={`adding-${i}`} className="h-14 rounded-xl" />);
 
   const renderPrepare = (lines: Line[]) =>
     lines.map((item) => (
@@ -134,17 +137,20 @@ export default function ShoppingListScreen() {
               <Skeleton key={i} className="h-14 rounded-xl" />
             ))}
           </View>
-        ) : total === 0 ? (
+        ) : total === 0 && addingText === 0 ? (
           <View className="gap-1 py-2">
             <Text className="text-base font-medium text-black dark:text-white">{t('listEmptyTitle')}</Text>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('listEmptyText')}</Text>
           </View>
         ) : shopping ? (
           <>
-            {list.pending.length > 0 ? (
+            {list.pending.length > 0 || addingText > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('toGrab')} count={list.pending.length} />
-                <View className="gap-2">{renderShop(list.pending)}</View>
+                <View className="gap-2">
+                  {renderShop(list.pending)}
+                  {lineSkeletons}
+                </View>
               </View>
             ) : null}
 
@@ -164,10 +170,13 @@ export default function ShoppingListScreen() {
               </View>
             ) : null}
 
-            {list.loose.length > 0 ? (
+            {list.loose.length > 0 || addingText > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('others')} count={list.loose.length} hint={t('othersHint')} />
-                <View className="gap-2">{renderPrepare(list.loose)}</View>
+                <View className="gap-2">
+                  {renderPrepare(list.loose)}
+                  {lineSkeletons}
+                </View>
               </View>
             ) : null}
           </>

@@ -10,6 +10,8 @@ const DEBOUNCE_MS = 250;
 type Options = {
   storeId?: string;
   excludeOnList?: boolean;
+  // Los que ya están en la lista salen al final (marcados), en vez de quitarlos.
+  onListLast?: boolean;
   excludeIds?: string[];
   suggestedFirst?: boolean;
   category?: 'food' | 'non_food';
@@ -33,6 +35,7 @@ export function useProductSearch(text: string, options: Options = {}) {
     enabled = true,
     storeId,
     excludeOnList,
+    onListLast,
     suggestedFirst,
     category,
     hasShelfLife,
@@ -52,6 +55,7 @@ export function useProductSearch(text: string, options: Options = {}) {
         query,
         storeId,
         excludeOnList,
+        onListLast,
         suggestedFirst,
         category,
         hasShelfLife,

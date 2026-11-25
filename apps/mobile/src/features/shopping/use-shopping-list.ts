@@ -107,6 +107,8 @@ export function useShoppingList(storeId: string) {
       addExisting.mutate({ productId });
     },
     adding: add.isPending || addExisting.isPending,
+    // Cuántas líneas de texto se están apuntando ahora mismo (para enseñar su esqueleto en la lista).
+    addingText: add.isPending ? (add.variables?.names.length ?? 1) : 0,
     setQuantity: (id: string, quantity: number) => setQuantity.mutate({ id, quantity }),
     removing,
     remove: (id: string) => {

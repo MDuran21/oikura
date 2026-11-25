@@ -94,7 +94,7 @@ export default function Ticket() {
                 return (
                   <View key={`${line.rawName}-${index}`} className="gap-2 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
                     <View className="flex-row items-start justify-between gap-3">
-                      <Text className="flex-1 text-base font-medium text-black dark:text-white">
+                      <Text numberOfLines={2} className="flex-1 text-base font-medium text-black dark:text-white">
                         {line.quantity > 1 ? `${line.quantity} × ` : ''}
                         {line.rawName}
                       </Text>
@@ -104,13 +104,15 @@ export default function Ticket() {
                     </View>
 
                     {line.status === 'matched' && line.product ? (
-                      <Text className="text-sm text-neutral-600 dark:text-neutral-300">{line.product.name}</Text>
+                      <Text numberOfLines={1} className="text-sm text-neutral-600 dark:text-neutral-300">
+                        {line.product.name}
+                      </Text>
                     ) : null}
                     {line.status === 'suggested' ? (
                       <View className="gap-1">
                         <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('maybe')}</Text>
                         {line.candidates.map((c) => (
-                          <Text key={c.id} className="text-sm text-neutral-700 dark:text-neutral-200">
+                          <Text key={c.id} numberOfLines={1} className="text-sm text-neutral-700 dark:text-neutral-200">
                             · {c.name}
                           </Text>
                         ))}
@@ -143,6 +145,7 @@ export default function Ticket() {
                         onPress={() => setPickedStoreId(s.id)}
                         className={`rounded-full px-4 py-2 ${selected ? 'bg-neutral-900 dark:bg-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
                         <Text
+                          numberOfLines={1}
                           className={`text-sm ${selected ? 'font-semibold text-white dark:text-neutral-900' : 'text-neutral-700 dark:text-neutral-300'}`}>
                           {s.name}
                         </Text>

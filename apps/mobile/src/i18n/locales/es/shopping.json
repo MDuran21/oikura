@@ -61,7 +61,6 @@
   "storesSubtitle": "Lista de supermercados con los productos asociados a cada uno y sus propiedades",
   "addPlaceholder": "Leche, huevos, pan…",
   "add": "Añadir",
-  "alreadyHave": "ya lo tienes",
   "increase": "Añadir uno más",
   "decrease": "Quitar uno",
   "removeFromList": "Quitar de la lista",
@@ -195,5 +194,14 @@
   "updateProductError": "No se han podido guardar los cambios. Inténtalo de nuevo.",
   "productLoadError": "No se ha podido cargar el producto. Toca para reintentar.",
   "deleteProductWithStock_one": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer. Tiene {{count}} producto en el inventario y también se eliminará.",
-  "deleteProductWithStock_other": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer. Tiene {{count}} productos en el inventario y también se eliminarán."
+  "deleteProductWithStock_other": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer. Tiene {{count}} productos en el inventario y también se eliminarán.",
+  "addTitle": "Apuntar en la lista",
+  "addHelpTitle": "Apuntar en la lista",
+  "addHelpSearch": "Escribe lo que quieres comprar. Mientras escribes se buscan los productos de esta cesta que encajan con lo escrito. Si sale el tuyo, tócalo y se apunta ya asociado.",
+  "addHelpNone": "Si no sale ninguno, o ninguno es el que buscas, apunta lo que has escrito con el enlace de debajo (o con el intro del teclado cuando no hay propuestas). Quedará sin asociar y podrás ordenarlo al terminar la compra.",
+  "addNoProduct": "No hay ningún producto con ese nombre.",
+  "addAsText": "Añadir «{{name}}»",
+  "addNoneOfThese": "¿Ninguno? Añadir «{{name}}»",
+  "alreadyOnList": "ya en la lista",
+  "inInventory": "{{count}} ya en tu inventario"
 }

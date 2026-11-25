@@ -113,7 +113,7 @@ export default function StoreDetail() {
           <Pressable
             onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
             className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
-            <Text className="text-base text-black dark:text-white">
+            <Text numberOfLines={2} className="text-base text-black dark:text-white">
               {p.emoji ? `${p.emoji}  ` : ''}
               {p.name}
             </Text>

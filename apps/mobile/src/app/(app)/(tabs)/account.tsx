@@ -33,7 +33,9 @@ export default function Settings() {
         <View className="gap-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
           <View className="gap-1">
             <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('name')}</Text>
-            <Text className="text-base text-black dark:text-white">{session?.user.name}</Text>
+            <Text numberOfLines={1} className="text-base text-black dark:text-white">
+              {session?.user.name}
+            </Text>
           </View>
           <View className="gap-1">
             <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('email')}</Text>

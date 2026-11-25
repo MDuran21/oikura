@@ -45,7 +45,9 @@ export function PromptDialog({
       <View className="flex-1 items-center justify-center px-8">
         <Pressable style={StyleSheet.absoluteFill} className="bg-black/40" onPress={onCancel} disabled={loading} />
         <View className="w-full gap-4 rounded-2xl bg-white p-6 dark:bg-neutral-900">
-          <Text className="text-xl font-bold text-black dark:text-white">{title}</Text>
+          <Text numberOfLines={2} className="text-xl font-bold text-black dark:text-white">
+            {title}
+          </Text>
           <TextField label={label} value={value} onChangeText={setValue} maxLength={maxLength} autoFocus />
           {errorText ? <Text className="text-sm text-red-600">{errorText}</Text> : null}
           <View className="flex-row gap-3">

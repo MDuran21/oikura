@@ -99,7 +99,7 @@ export function TicketReview({ items, notOnTicket, storeId, lines, applying, fai
     const done = !needsConfirm || confirmed.has(item.index) || choices[item.index] !== undefined;
     return (
       <View key={item.index} className="gap-2 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
-        <Text className="text-base font-medium text-black dark:text-white">
+        <Text numberOfLines={2} className="text-base font-medium text-black dark:text-white">
           {item.quantity > 1 ? `${item.quantity} × ` : ''}
           {item.rawName}
         </Text>
@@ -137,7 +137,7 @@ export function TicketReview({ items, notOnTicket, storeId, lines, applying, fai
                   key={i.index}
                   onPress={() => setChanging(i)}
                   className="rounded-lg px-2 py-1.5">
-                  <Text className="text-sm text-neutral-600 dark:text-neutral-300">
+                  <Text numberOfLines={1} className="text-sm text-neutral-600 dark:text-neutral-300">
                     {i.quantity > 1 ? `${i.quantity} × ` : ''}
                     {i.rawName} → {labelOf(choiceOf(i), t)}
                   </Text>

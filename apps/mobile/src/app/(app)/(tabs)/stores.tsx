@@ -77,7 +77,9 @@ export default function Stores() {
             onPress={() => router.push({ pathname: '/store/[id]', params: { id: item.id } })}
             className="flex-row items-center gap-2 rounded-xl bg-neutral-100 py-3 pl-4 pr-2 dark:bg-neutral-800">
             <View className="flex-1 gap-0.5">
-              <Text className="text-base font-medium text-black dark:text-white">{item.name}</Text>
+              <Text numberOfLines={1} className="text-base font-medium text-black dark:text-white">
+                {item.name}
+              </Text>
               <Text className="text-sm text-neutral-500 dark:text-neutral-400">
                 {t('productCount', { count: item.products })}
               </Text>

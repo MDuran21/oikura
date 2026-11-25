@@ -51,7 +51,9 @@ export function Sheet({ visible, title, onClose, children }: Props) {
           <View
             className="shrink gap-4 rounded-t-2xl bg-white p-6 dark:bg-neutral-900"
             style={{ paddingBottom: insets.bottom + 24 }}>
-            <Text className="text-xl font-bold text-black dark:text-white">{title}</Text>
+            <Text numberOfLines={2} className="text-xl font-bold text-black dark:text-white">
+              {title}
+            </Text>
             {children}
           </View>
         </Animated.View>

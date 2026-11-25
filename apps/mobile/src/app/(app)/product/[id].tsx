@@ -127,7 +127,7 @@ export default function ProductDetail() {
             </View>
           ) : (
             <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} className={`gap-6 ${busy ? 'opacity-40' : ''}`}>
-              <Text className="text-base text-neutral-500 dark:text-neutral-400">
+              <Text numberOfLines={1} className="text-base text-neutral-500 dark:text-neutral-400">
                 {t('productInStore', { store: product.storeName })}
               </Text>
 

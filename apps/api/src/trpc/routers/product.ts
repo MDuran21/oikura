@@ -61,6 +61,8 @@ export const productRouter = router({
         storeId: z.string().uuid().optional(),
         // Fuera los que ya están apuntados (y sin comprar) en la lista de esa cesta.
         excludeOnList: z.boolean().optional(),
+        // Los que ya están en la lista salen los últimos (siguen saliendo, marcados con `onList`).
+        onListLast: z.boolean().optional(),
         excludeIds: z.array(z.string().uuid()).max(100).optional(),
         suggestedFirst: z.boolean().optional(),
         category: z.enum(['food', 'non_food']).optional(),
@@ -76,6 +78,8 @@ export const productRouter = router({
       const offset = input.cursor ?? 0
       const tokens = searchTokens(input.query)
       const prefix = tokens.join(' ')
+      // Apuntado en la lista de su cesta y aún sin comprar.
+      const onListSql = sql<boolean>`exists (select 1 from ${listItem} where ${listItem.productId} = ${product.id} and ${listItem.purchasedAt} is null)`
 
       const rows = await ctx.db
         .select({
@@ -89,6 +93,9 @@ export const productRouter = router({
           shelfLifeDays: product.shelfLifeDays,
           openedShelfLifeDays: product.openedShelfLifeDays,
           suggested: sql<boolean>`${product.suggestedAt} is not null`,
+          onList: onListSql,
+          // Unidades que hay ahora en el inventario (sin contar lo ya consumido).
+          stockQuantity: sql<number>`coalesce((select sum(${stockItem.quantity}) from ${stockItem} where ${stockItem.productId} = ${product.id} and ${stockItem.state} <> 'consumed'), 0)::int`,
         })
         .from(product)
         .innerJoin(store, eq(store.id, product.storeId))
@@ -116,6 +123,7 @@ export const productRouter = router({
         )
         .orderBy(
           ...(input.suggestedFirst ? [sql`(${product.suggestedAt} is null)`] : []),
+          ...(input.onListLast ? [sql`(${onListSql})`] : []),
           ...(prefix ? [sql`(${searchable(product.name)} like ${`${prefix}%`}) desc`] : []),
           asc(product.name),
           asc(product.id),

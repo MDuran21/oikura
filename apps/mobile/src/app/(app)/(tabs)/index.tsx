@@ -207,8 +207,10 @@ export default function Home() {
                 <Pressable
                   key={store.id}
                   onPress={() => router.push({ pathname: '/store/[id]', params: { id: store.id } })}
-                  className="flex-row items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
-                  <Text className="text-base font-medium text-black dark:text-white">{store.name}</Text>
+                  className="flex-row items-center justify-between gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+                  <Text numberOfLines={1} className="flex-1 text-base font-medium text-black dark:text-white">
+                    {store.name}
+                  </Text>
                   <Text className="text-sm text-neutral-500 dark:text-neutral-400">
                     {t('pending', { n: store.pending })}
                   </Text>
