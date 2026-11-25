@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { and, asc, eq, inArray, isNotNull, isNull, listItem, location, product, productAlias, stockItem, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
+import { isSameName } from '../search'
 import type { AppContext } from '../context'
 
 // La lista de una cesta son líneas de texto (`list_item`). Una línea está "identificada" si
@@ -160,7 +161,7 @@ export const listRouter = router({
       const [clash] = await ctx.db
         .select({ id: product.id })
         .from(product)
-        .where(and(eq(product.storeId, line.storeId), eq(product.name, input.name)))
+        .where(and(eq(product.storeId, line.storeId), isSameName(product.name, input.name)))
         .limit(1)
       if (clash) {
         throw new TRPCError({ code: 'CONFLICT', message: 'PRODUCT_ALREADY_EXISTS' })

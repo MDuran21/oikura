@@ -1,10 +1,26 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, isNotNull, isNull, listItem, location, notInArray, product, sql, store } from '@oikura/db'
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  listItem,
+  location,
+  ne,
+  notInArray,
+  product,
+  sql,
+  stockItem,
+  store,
+} from '@oikura/db'
 import { parseProductVoice } from '../../ai/parse-product-voice'
 import { cleanEmoji, suggestEmojis } from '../../ai/suggest-emoji'
 import { householdProcedure, router } from '../init'
-import { matchesAll, searchable, searchTokens } from '../search'
+import { isSameName, matchesAll, searchable, searchTokens } from '../search'
 
 export const productRouter = router({
   list: householdProcedure
@@ -199,7 +215,7 @@ export const productRouter = router({
       const [existing] = await ctx.db
         .select({ id: product.id })
         .from(product)
-        .where(and(eq(product.storeId, input.storeId), eq(product.name, input.name)))
+        .where(and(eq(product.storeId, input.storeId), isSameName(product.name, input.name)))
         .limit(1)
       if (existing) {
         throw new TRPCError({ code: 'CONFLICT', message: 'PRODUCT_ALREADY_EXISTS' })
@@ -230,5 +246,119 @@ export const productRouter = router({
       }
 
       return created
+    }),
+
+  // Un producto con sus datos completos, para su pantalla de detalle. Aparte de la lista a propósito:
+  // la lista solo trae lo mínimo y esto se pide únicamente al abrir el producto.
+  // `stockCount` son las tandas que hay ahora en el inventario (las que se borrarían con él).
+  get: householdProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const [own] = await ctx.db
+        .select({
+          id: product.id,
+          name: product.name,
+          emoji: product.emoji,
+          category: product.category,
+          storeId: product.storeId,
+          storeName: store.name,
+          defaultLocationId: product.defaultLocationId,
+          shelfLifeDays: product.shelfLifeDays,
+          openedShelfLifeDays: product.openedShelfLifeDays,
+        })
+        .from(product)
+        .innerJoin(store, eq(store.id, product.storeId))
+        .where(and(eq(product.id, input.id), eq(product.householdId, ctx.household.id)))
+        .limit(1)
+      if (!own) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
+      }
+
+      const [stock] = await ctx.db
+        .select({ stockCount: count() })
+        .from(stockItem)
+        .where(and(eq(stockItem.productId, own.id), ne(stockItem.state, 'consumed')))
+
+      return { ...own, stockCount: stock?.stockCount ?? 0 }
+    }),
+
+  // Edita un producto. La comestibilidad no se cambia (cambiaría lo que puede tener); lo demás sí.
+  // Los cambios solo afectan a lo que se cree a partir de ahora: el stock que ya hay no se toca.
+  update: householdProcedure
+    .input(
+      z.object({
+        id: z.string().uuid(),
+        name: z.string().trim().min(1).max(80),
+        defaultLocationId: z.string().uuid(),
+        emoji: z.string().max(16).nullable(),
+        shelfLifeDays: z.number().int().min(1).max(3650).nullable(),
+        openedShelfLifeDays: z.number().int().min(1).max(3650).nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const householdId = ctx.household.id
+
+      const [own] = await ctx.db
+        .select({ id: product.id, storeId: product.storeId, category: product.category })
+        .from(product)
+        .where(and(eq(product.id, input.id), eq(product.householdId, householdId)))
+        .limit(1)
+      if (!own) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
+      }
+
+      const [ownLocation] = await ctx.db
+        .select({ id: location.id })
+        .from(location)
+        .where(and(eq(location.id, input.defaultLocationId), eq(location.householdId, householdId)))
+        .limit(1)
+      if (!ownLocation) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'STORE_OR_LOCATION_NOT_FOUND' })
+      }
+
+      const [duplicate] = await ctx.db
+        .select({ id: product.id })
+        .from(product)
+        .where(and(eq(product.storeId, own.storeId), isSameName(product.name, input.name), ne(product.id, own.id)))
+        .limit(1)
+      if (duplicate) {
+        throw new TRPCError({ code: 'CONFLICT', message: 'PRODUCT_ALREADY_EXISTS' })
+      }
+
+      const food = own.category === 'food'
+      await ctx.db
+        .update(product)
+        .set({
+          name: input.name,
+          defaultLocationId: input.defaultLocationId,
+          emoji: cleanEmoji(input.emoji),
+          shelfLifeDays: food ? input.shelfLifeDays : null,
+          openedShelfLifeDays: food ? input.openedShelfLifeDays : null,
+        })
+        .where(eq(product.id, own.id))
+
+      return { id: own.id }
+    }),
+
+  // Elimina un producto y, con él, todo su stock (irreversible). Los alias se borran en cascada y
+  // las líneas de listas que apuntaban a él se quedan como texto sin asociar.
+  delete: householdProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const [own] = await ctx.db
+        .select({ id: product.id })
+        .from(product)
+        .where(and(eq(product.id, input.id), eq(product.householdId, ctx.household.id)))
+        .limit(1)
+      if (!own) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
+      }
+
+      await ctx.db.transaction(async (tx) => {
+        await tx.delete(stockItem).where(inArray(stockItem.productId, [own.id]))
+        await tx.delete(product).where(eq(product.id, own.id))
+      })
+
+      return { id: own.id }
     }),
 })

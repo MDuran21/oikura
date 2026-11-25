@@ -110,12 +110,14 @@ export default function StoreDetail() {
         onEndReached={products.loadMore}
         onEndReachedThreshold={0.6}
         renderItem={({ item: p }) => (
-          <View className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+          <Pressable
+            onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
+            className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
             <Text className="text-base text-black dark:text-white">
               {p.emoji ? `${p.emoji}  ` : ''}
               {p.name}
             </Text>
-          </View>
+          </Pressable>
         )}
         ListEmptyComponent={
           showSkeleton ? (

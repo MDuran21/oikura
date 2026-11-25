@@ -183,5 +183,17 @@
   "filterDone": "Done",
   "noProductMatches": "No products match the search or filters.",
   "storesSearch": "Search baskets",
-  "noStoreMatches": "No basket matches the search."
+  "noStoreMatches": "No basket matches the search.",
+  "editProductTitle": "Edit product",
+  "productInStore": "In basket {{store}}",
+  "categoryFixed": "This can't be changed. If you got it wrong, delete the product and create it again.",
+  "saveChanges": "Save changes",
+  "deleteProduct": "Delete product",
+  "deleteProductTitle": "Delete product?",
+  "deleteProductNoStock": "You're about to delete \"{{name}}\". This is irreversible and can't be undone.",
+  "deleteProductError": "Couldn't delete the product. Try again.",
+  "updateProductError": "Couldn't save the changes. Try again.",
+  "productLoadError": "Couldn't load the product. Tap to retry.",
+  "deleteProductWithStock_one": "You're about to delete \"{{name}}\". This is irreversible and can't be undone. It has {{count}} item in your inventory and it will be deleted too.",
+  "deleteProductWithStock_other": "You're about to delete \"{{name}}\". This is irreversible and can't be undone. It has {{count}} items in your inventory and they will be deleted too."
 }

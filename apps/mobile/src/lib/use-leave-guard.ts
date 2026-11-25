@@ -14,11 +14,19 @@ export function useLeaveGuard(dirty: boolean, blocked: boolean) {
     blockedRef.current = blocked;
   }, [blocked]);
 
-  const allowLeaving = usePreventRemove(dirty || blocked, ({ repeat }) => {
+  // Al dejar salir, la protección también se apaga por prop (si no, el hook avisa de que se descuadra).
+  const [leaving, setLeaving] = useState(false);
+
+  const disablePrevention = usePreventRemove(!leaving && (dirty || blocked), ({ repeat }) => {
     if (blockedRef.current) return;
     repeatRef.current = repeat;
     setConfirming(true);
   });
+
+  const allowLeaving = () => {
+    setLeaving(true);
+    disablePrevention();
+  };
 
   return {
     // Si hay que enseñar el aviso de descartar cambios.

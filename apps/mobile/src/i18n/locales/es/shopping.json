@@ -183,5 +183,17 @@
   "filterDone": "Listo",
   "noProductMatches": "Ningún producto coincide con la búsqueda o los filtros.",
   "storesSearch": "Buscar cestas",
-  "noStoreMatches": "Ninguna cesta coincide con la búsqueda."
+  "noStoreMatches": "Ninguna cesta coincide con la búsqueda.",
+  "editProductTitle": "Editar producto",
+  "productInStore": "En la cesta {{store}}",
+  "categoryFixed": "No se puede cambiar. Si te equivocaste, elimina el producto y créalo de nuevo.",
+  "saveChanges": "Guardar cambios",
+  "deleteProduct": "Eliminar producto",
+  "deleteProductTitle": "¿Eliminar producto?",
+  "deleteProductNoStock": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer.",
+  "deleteProductError": "No se ha podido eliminar el producto. Inténtalo de nuevo.",
+  "updateProductError": "No se han podido guardar los cambios. Inténtalo de nuevo.",
+  "productLoadError": "No se ha podido cargar el producto. Toca para reintentar.",
+  "deleteProductWithStock_one": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer. Tiene {{count}} producto en el inventario y también se eliminará.",
+  "deleteProductWithStock_other": "Vas a eliminar «{{name}}». Esta acción es irreversible y no se puede deshacer. Tiene {{count}} productos en el inventario y también se eliminarán."
 }

@@ -14,3 +14,8 @@ export const searchTokens = (query: string) =>
 
 export const matchesAll = (column: AnyColumn | SQL, tokens: string[]) =>
   tokens.map((token) => sql`${searchable(column)} like ${`%${token}%`}`)
+
+// ¿Esta columna es el mismo nombre que `name`, sin fijarse en mayúsculas, tildes ni signos?
+// Para no crear "Leche desnatada" y "leche Desnatada" como si fueran productos distintos.
+export const isSameName = (column: AnyColumn | SQL, name: string) =>
+  sql`trim(${searchable(column)}) = ${normalizeName(name)}`
