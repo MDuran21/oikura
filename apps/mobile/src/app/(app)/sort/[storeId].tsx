@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,13 +16,18 @@ import { CreateProductSheet } from '@/features/shopping/create-product-sheet';
 import { LooseLineCard } from '@/features/shopping/loose-line-card';
 import { useSortPurchase } from '@/features/shopping/use-sort-purchase';
 import { pickTicket, TicketReview, type Choice } from '@/features/shopping/ticket-review';
+import { TicketReadResult } from '@/features/shopping/ticket-read-result';
+import { useReadTicket, type TicketPhoto } from '@/features/shopping/use-read-ticket';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
 import { useStockDraft, type DraftProduct } from '@/features/stock/use-stock-draft';
 import { isDateInputInvalid, isoToInput, parseDateInput } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
+import { useIconColors } from '@/lib/use-icon-colors';
 import { useRouter } from '@/lib/router';
 
 const MAX_NAMES_IN_DIALOG = 3;
+// Fotos como máximo por ticket.
+const MAX_TICKET_PHOTOS = 4;
 
 type Target = { id: string; name: string };
 
@@ -85,25 +91,30 @@ export default function SortPurchase() {
   const { t: tt } = useTranslation('shopping');
   const review = sorter.reconcile.data;
 
-  const uploadTicket = async (from: 'camera' | 'gallery') => {
+  // El ticket puede ir en varias fotos (de arriba abajo): se van añadiendo y se leen todas juntas.
+  const [photos, setPhotos] = useState<TicketPhoto[]>([]);
+  const reader = useReadTicket(storeId);
+  const icons = useIconColors();
+
+  const addPhoto = async (from: 'camera' | 'gallery') => {
     setTicketMenu(false);
     setTicketError(null);
     const picked = await pickTicket(from);
     if (picked === 'denied') return setTicketError(tt('ticketDenied'));
-    if (!picked) return;
-    sorter.reconcile.mutate(
-      { storeId, ...picked },
-      {
-        onError: (e) =>
-          setTicketError(
-            e.message === 'AI_NOT_CONFIGURED'
-              ? tt('ticketNotConfigured')
-              : e.message === 'TICKET_READ_FAILED'
-                ? tt('ticketReadError')
-                : tt('ticketError'),
-          ),
-      },
-    );
+    if (picked === 'big') {
+      setTicketError(tt('ticketTooBig'));
+    } else if (picked) {
+      setPhotos((all) => [...all, { key: `${Date.now()}-${all.length}`, ...picked }]);
+    }
+    setTicketMenu(true);
+  };
+
+  // Modo prueba: solo se leen las fotos y se enseña lo que ha entendido la IA (no se empareja ni se guarda).
+  const readPhotos = async () => {
+    setTicketMenu(false);
+    setTicketError(null);
+    const errorKey = await reader.read(photos);
+    if (errorKey) setTicketError(tt(errorKey));
   };
 
   const applyTicket = (resolutions: { rawName: string; quantity: number; choice: Choice }[]) =>
@@ -267,8 +278,20 @@ export default function SortPurchase() {
             <Skeleton className="h-40 rounded-2xl" />
             <Skeleton className="h-40 rounded-2xl" />
           </View>
-        ) : sorter.reconcile.isPending ? (
-          <Text className="py-6 text-center text-base text-neutral-500 dark:text-neutral-400">{tt('ticketReading')}</Text>
+        ) : reader.progress || sorter.reconcile.isPending ? (
+          <Text className="py-6 text-center text-base text-neutral-500 dark:text-neutral-400">
+            {reader.progress && reader.progress.total > 1
+              ? tt('ticketReadingProgress', { current: reader.progress.current, total: reader.progress.total })
+              : tt('ticketReading')}
+          </Text>
+        ) : reader.lines ? (
+          <TicketReadResult
+            lines={reader.lines}
+            onClose={() => {
+              reader.reset();
+              setPhotos([]);
+            }}
+          />
         ) : review ? (
           <TicketReview
             items={review.items}
@@ -281,9 +304,14 @@ export default function SortPurchase() {
             onCancel={() => sorter.reconcile.reset()}
           />
         ) : total === 0 ? (
-          <View className="gap-1 py-2">
-            <Text className="text-base font-medium text-black dark:text-white">{t('sortEmptyTitle')}</Text>
-            <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('sortEmptyText')}</Text>
+          <View className="gap-4 py-2">
+            <View className="gap-1">
+              <Text className="text-base font-medium text-black dark:text-white">{t('sortEmptyTitle')}</Text>
+              <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('sortEmptyText')}</Text>
+            </View>
+            {/* Modo prueba del ticket: se puede subir aunque no haya nada por ordenar. */}
+            <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} />
+            {ticketError ? <Text className="text-sm text-red-600">{ticketError}</Text> : null}
           </View>
         ) : (
           <>
@@ -360,9 +388,53 @@ export default function SortPurchase() {
       <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
 
       <Sheet visible={ticketMenu} title={tt('ticketUpload')} onClose={() => setTicketMenu(false)}>
-        <View className="gap-3">
-          <ActionButton label={tt('ticketCamera')} onPress={() => uploadTicket('camera')} />
-          <ActionButton label={tt('ticketGallery')} onPress={() => uploadTicket('gallery')} />
+        <View className="gap-4">
+          <View className="gap-2">
+            <Text className="text-sm text-neutral-600 dark:text-neutral-300">{tt('ticketPhotosIntro')}</Text>
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{tt('ticketPhotosTip')}</Text>
+          </View>
+
+          {photos.length > 0 ? (
+            <View className="gap-2">
+              {photos.map((photo, index) => (
+                <View
+                  key={photo.key}
+                  className="flex-row items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+                  <Text className="text-base text-black dark:text-white">{tt('ticketPhoto', { n: index + 1 })}</Text>
+                  <Pressable
+                    onPress={() => setPhotos((all) => all.filter((p) => p.key !== photo.key))}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={tt('ticketPhotoRemove')}>
+                    <X size={20} color={icons.muted} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {photos.length < MAX_TICKET_PHOTOS ? (
+            <View className="gap-2">
+              <Pressable
+                onPress={() => addPhoto('camera')}
+                className="items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800">
+                <Text className="text-base font-medium text-black dark:text-white">{tt('ticketCamera')}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => addPhoto('gallery')}
+                className="items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800">
+                <Text className="text-base font-medium text-black dark:text-white">{tt('ticketGallery')}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text className="text-sm text-neutral-500 dark:text-neutral-400">
+              {tt('ticketMaxPhotos', { count: MAX_TICKET_PHOTOS })}
+            </Text>
+          )}
+
+          {photos.length > 0 ? (
+            <ActionButton label={tt('ticketReadPhotos', { count: photos.length })} onPress={readPhotos} />
+          ) : null}
         </View>
       </Sheet>
 

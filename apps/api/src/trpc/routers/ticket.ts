@@ -56,6 +56,30 @@ export const ticketRouter = router({
       return { lines: await matchTicketLines(ctx.db, input.storeId, lines) }
     }),
 
+  // Solo lee el ticket y devuelve lo que ha entendido, sin cruzarlo con nada ni guardar nada.
+  // Sirve para ver lo bien que lee la IA antes de fiarse del emparejado.
+  read: householdProcedure
+    .input(
+      z.object({
+        storeId: z.string().uuid(),
+        imageBase64: z.string().min(1).max(MAX_BASE64_LENGTH),
+        mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+        // Líneas ya leídas de las fotos anteriores del mismo ticket, para no repetir el solape.
+        previousLines: z.array(z.string().max(160)).max(300).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const [own] = await ctx.db
+        .select({ id: store.id })
+        .from(store)
+        .where(and(eq(store.id, input.storeId), eq(store.householdId, ctx.household.id)))
+        .limit(1)
+      if (!own) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'STORE_NOT_FOUND' })
+      }
+      return { lines: await extractTicket(input.imageBase64, input.mimeType, input.previousLines) }
+    }),
+
   // Lee el ticket y lo cruza con lo comprado y con los productos de la cesta. No guarda nada:
   // la imagen se procesa en el momento y se descarta. Cada línea sale con su propuesta y su confianza.
   reconcile: householdProcedure

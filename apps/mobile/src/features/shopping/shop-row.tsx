@@ -1,5 +1,5 @@
 import { CalendarDays, Circle, CircleCheck, EllipsisVertical } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -22,6 +22,8 @@ type Props = {
   onExpiry: (expiresOn: string | null) => void;
   // Se está quitando de la lista ahora mismo.
   removing?: boolean;
+  // Avisa a la pantalla de si la fecha de esta línea está mal (para no dejar terminar la compra).
+  onInvalidChange?: (invalid: boolean) => void;
 };
 
 // 'AAAA-MM-DD' a texto dd/mm/aa.
@@ -32,13 +34,27 @@ const isoToInput = (iso: string) => {
 
 // Una línea de la lista mientras compras. Tocarla la mete en el carro (o la saca). Ya en el
 // carro, la comida y lo que aún no tiene producto dejan apuntar su caducidad si quieres.
-export function ShopRow({ item, onToggle, onMenu, onExpiry, removing = false }: Props) {
+export function ShopRow({ item, onToggle, onMenu, onExpiry, removing = false, onInvalidChange }: Props) {
   const { t } = useTranslation('shopping');
   const icons = useIconColors();
   const [text, setText] = useState(item.expiresOn ? isoToInput(item.expiresOn) : '');
 
   const takesDate = item.category === 'food' || item.productId === null;
   const wrong = text.length === 8 && isDateInputInvalid(text);
+
+  // Al sacarla del carro el servidor borra su caducidad: el campo se vacía también aquí.
+  useEffect(() => {
+    if (!item.inCart) setText('');
+  }, [item.inCart]);
+
+  // Mala = escrita pero incompleta, que no existe, anterior a hoy o a más de 10 años (solo si se está pidiendo).
+  const invalid = item.inCart && takesDate && isDateInputInvalid(text);
+  const report = useRef(onInvalidChange);
+  report.current = onInvalidChange;
+  useEffect(() => {
+    report.current?.(invalid);
+    return () => report.current?.(false);
+  }, [invalid]);
 
   const onType = (raw: string) => {
     const next = formatDateInput(raw);

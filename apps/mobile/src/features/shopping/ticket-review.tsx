@@ -20,12 +20,20 @@ export type Choice = { kind: 'line' | 'product'; id: string; name: string } | { 
 
 type Option = { kind: 'line' | 'product'; id: string; name: string };
 
-// La foto se manda directa a la API: no se guarda en ningún sitio.
-const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.5, base64: true };
+// La foto se manda directa a la API: no se guarda en ningún sitio. Se puede recortar (tanto la de la cámara
+// como la de la galería) para quedarse solo con el ticket, que además se lee mejor. La calidad es alta para
+// que se distingan las letras; la API admite hasta ~6 MB, así que se comprueba el tamaño al final.
+const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ['images'],
+  allowsEditing: true,
+  quality: 0.7,
+  base64: true,
+};
+const MAX_BASE64_LENGTH = 5_500_000;
 
 export async function pickTicket(
   from: 'camera' | 'gallery',
-): Promise<{ imageBase64: string; mimeType: 'image/jpeg' | 'image/png' | 'image/webp' } | 'denied' | null> {
+): Promise<{ imageBase64: string; mimeType: 'image/jpeg' | 'image/png' | 'image/webp' } | 'denied' | 'big' | null> {
   if (from === 'camera') {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) return 'denied';
@@ -36,6 +44,7 @@ export async function pickTicket(
       : await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
   const asset = result.canceled ? null : result.assets[0];
   if (!asset?.base64) return null;
+  if (asset.base64.length > MAX_BASE64_LENGTH) return 'big';
   const mimeType = asset.mimeType === 'image/png' || asset.mimeType === 'image/webp' ? asset.mimeType : 'image/jpeg';
   return { imageBase64: asset.base64, mimeType };
 }

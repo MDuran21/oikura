@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { ShoppingCart, Trash2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Pressable, Text, View } from 'react-native';
 
@@ -48,6 +48,17 @@ export default function ShoppingListScreen() {
   const [menuLine, setMenuLine] = useState<{ id: string; name: string } | null>(null);
   const [removeLine, setRemoveLine] = useState<{ id: string; name: string } | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
+  // Líneas cuya fecha de caducidad está mal: mientras haya alguna no se puede terminar la compra.
+  const [badDates, setBadDates] = useState<Set<string>>(new Set());
+  const markBadDate = useCallback((id: string, bad: boolean) => {
+    setBadDates((prev) => {
+      if (prev.has(id) === bad) return prev;
+      const next = new Set(prev);
+      if (bad) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const total = list.items?.length ?? 0;
@@ -77,6 +88,7 @@ export default function ShoppingListScreen() {
         onMenu={() => setMenuLine({ id: item.id, name: item.name })}
         onExpiry={(expiresOn) => list.setExpiry(item.id, expiresOn)}
         removing={list.removing.includes(item.id)}
+        onInvalidChange={(bad) => markBadDate(item.id, bad)}
       />
     ));
 
@@ -196,8 +208,10 @@ export default function ShoppingListScreen() {
 
         {ready && shopping ? (
           <View className="gap-3">
+            {badDates.size > 0 ? <Text className="text-sm text-red-600">{t('finishBadDates')}</Text> : null}
             {list.inCart.length > 0 ? (
               <ActionButton
+                disabled={badDates.size > 0}
                 label={t('finishShopping')}
                 onPress={() => {
                   list.resetFinish();

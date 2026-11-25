@@ -19,7 +19,8 @@ const STATUS_STYLES: Record<LineStatus, { box: string; text: string }> = {
 // La foto se reduce con la calidad del selector y se manda directa a la API: no se guarda en ningún sitio.
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
-  quality: 0.5,
+  allowsEditing: true,
+  quality: 0.7,
   base64: true,
 };
 

@@ -203,5 +203,20 @@
   "addAsText": "Añadir «{{name}}»",
   "addNoneOfThese": "¿Ninguno? Añadir «{{name}}»",
   "alreadyOnList": "ya en la lista",
-  "inInventory": "{{count}} ya en tu inventario"
+  "inInventory": "{{count}} ya en tu inventario",
+  "ticketReadTitle": "Esto es lo que ha leído la IA",
+  "ticketReadNote": "Modo prueba: no se ha guardado ni cambiado nada.",
+  "ticketReadCount_one": "{{count}} línea leída",
+  "ticketReadCount_other": "{{count}} líneas leídas",
+  "ticketReadNothing": "No se ha leído ninguna línea.",
+  "finishBadDates": "Revisa las fechas de caducidad en rojo antes de terminar la compra.",
+  "ticketTooBig": "La foto pesa demasiado. Recórtala o haz otra más ajustada al ticket.",
+  "ticketPhotosIntro": "Haz una foto de tu ticket. Si es largo (más de unas 25 líneas), haz varias: cada una de una parte, siempre de arriba abajo. Así se leen mejor.",
+  "ticketPhotosTip": "No te preocupes si una foto repite las últimas líneas de la anterior: se detecta y no se duplica nada. Recorta alrededor del ticket, sin bordes ni mesa.",
+  "ticketPhoto": "Foto {{n}}",
+  "ticketPhotoRemove": "Quitar foto",
+  "ticketMaxPhotos": "Máximo {{count}} fotos por ticket.",
+  "ticketReadPhotos_one": "Leer ticket ({{count}} foto)",
+  "ticketReadPhotos_other": "Leer ticket ({{count}} fotos)",
+  "ticketReadingProgress": "Leyendo foto {{current}} de {{total}}…"
 }

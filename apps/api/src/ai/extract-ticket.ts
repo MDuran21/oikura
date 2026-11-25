@@ -8,9 +8,15 @@ export type TicketLine = { name: string; quantity: number }
 
 const MODEL = process.env.OPENAI_MODEL ?? 'gpt-5-mini'
 
-const PROMPT = `Eres un lector de tickets de supermercado españoles. Del ticket de la imagen devuelve solo las líneas de productos comprados.
-- "name": el nombre tal y como está impreso, sin expandir abreviaturas ni corregirlo.
-- "quantity": número de unidades (entero, mínimo 1). Los productos al peso o a granel cuentan como 1.
+const PROMPT = `Eres un transcriptor de tickets de supermercado españoles. Del ticket de la imagen devuelve las líneas de productos comprados, transcritas TAL CUAL están impresas. No eres un asistente que interpreta: solo copias lo que se ve.
+Cómo transcribir (lo más importante):
+- "name": copia el texto impreso carácter a carácter. NO lo interpretes, NO lo corrijas, NO lo completes, NO expandas abreviaturas ni siglas, NO lo traduzcas y NO lo cambies por lo que crees que es el producto. Si pone "CHO" escribes "CHO", no "chocolate"; si pone "M.COCIDO" escribes "M.COCIDO"; si pone "EXTRAFINO" no lo separes en dos palabras.
+- Conserva tal cual las mayúsculas, los números, las unidades y los símbolos (%, kg, L, g, x, /, ., ,). Un número seguido de "%" es un porcentaje, no unidades de peso. No conviertas ni inventes unidades.
+- Una palabra corta o rara sigue siendo lo que está impreso: no la sustituyas por una palabra más habitual que se le parezca.
+- Si un carácter es dudoso, decide por el resto de la misma palabra: dentro de una cifra son números y dentro de una palabra son letras (se confunden I/1, O/0, S/5, B/8). Si no se lee, transcribe lo que se ve y no inventes.
+- Si el nombre de un producto continúa en el renglón de abajo, únelo en una sola línea.
+- No repitas líneas ni añadas ninguna que no esté impresa.
+- "quantity": número de unidades (entero, mínimo 1), solo si el ticket lo indica claramente. Los productos al peso o a granel cuentan como 1.
 - Ignora totales, IVA, descuentos, forma de pago, datos de la tienda, puntos y cualquier línea que no sea un producto.
 - Si la imagen no es un ticket o no se lee nada, devuelve la lista vacía.`
 
@@ -38,7 +44,18 @@ const resultSchema = z.object({
   lines: z.array(z.object({ name: z.string(), quantity: z.number() })),
 })
 
-export async function extractTicket(imageBase64: string, mimeType: string): Promise<TicketLine[]> {
+// Cuando el ticket va en varias fotos, cada una continúa la anterior: se le pasan todas las líneas ya
+// leídas (en orden) para que encuentre dónde acaba lo anterior y no repita el solape entre fotos.
+const continuation = (previousLines: string[]) =>
+  `Esta imagen es la continuación de un ticket que ya has leído en parte. Estas son TODAS las líneas ya leídas, en orden:
+${previousLines.map((line) => `- ${line}`).join('\n')}
+Si esta imagen EMPIEZA repitiendo líneas porque las fotos se solapan, descarta solo ese tramo repetido del principio (las líneas seguidas que continúan justo donde acabó lo ya leído) y empieza por la primera línea nueva. A partir de ahí, TODAS las líneas son nuevas aunque tengan el mismo nombre que alguna ya leída: un ticket puede imprimir el mismo producto más de una vez.`
+
+export async function extractTicket(
+  imageBase64: string,
+  mimeType: string,
+  previousLines: string[] = [],
+): Promise<TicketLine[]> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'AI_NOT_CONFIGURED' })
@@ -54,6 +71,7 @@ export async function extractTicket(imageBase64: string, mimeType: string): Prom
         {
           role: 'user',
           content: [
+            ...(previousLines.length > 0 ? [{ type: 'text', text: continuation(previousLines) }] : []),
             { type: 'image_url', image_url: { url: `data:${mimeType};base64,${imageBase64}`, detail: 'high' } },
           ],
         },
