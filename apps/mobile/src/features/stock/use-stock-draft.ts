@@ -75,6 +75,38 @@ export function useStockDraft() {
       }),
     addLotWith: (productId: string, quantity: number, date: string) =>
       update(productId, (c) => ({ ...c, lots: [...c.lots, newLot(Math.min(MAX_QUANTITY, quantity), date)] })),
+    // Lo no comestible no caduca: las unidades de más se suman a la única fila en vez de crear otra tanda.
+    addQuantity: (productId: string, quantity: number) =>
+      update(productId, (c) => {
+        const [first, ...rest] = c.lots;
+        if (!first) return c;
+        return { ...c, lots: [{ ...first, quantity: Math.min(MAX_QUANTITY, first.quantity + quantity) }, ...rest] };
+      }),
+    // El ticket cambia la cantidad de una línea: se aplica solo la diferencia, sin tocar fechas ni tandas
+    // que el usuario haya ajustado. Suma a la última tanda o resta de las que tengan más de una unidad.
+    shiftQuantity: (productId: string, delta: number) =>
+      update(productId, (c) => {
+        if (delta > 0) {
+          const last = c.lots[c.lots.length - 1];
+          if (!last) return c;
+          return {
+            ...c,
+            lots: c.lots.map((l) =>
+              l.key === last.key ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + delta) } : l,
+            ),
+          };
+        }
+        let toRemove = -delta;
+        const lots = [...c.lots]
+          .reverse()
+          .map((l) => {
+            const take = Math.min(toRemove, l.quantity - 1);
+            toRemove -= take;
+            return { ...l, quantity: l.quantity - take };
+          })
+          .reverse();
+        return { ...c, lots };
+      }),
     removeLot: (productId: string, key: number) =>
       update(productId, (c) => (c.lots.length > 1 ? { ...c, lots: c.lots.filter((l) => l.key !== key) } : c)),
   };

@@ -81,6 +81,10 @@ export function useShoppingList(storeId: string) {
   const associated = items?.filter((item) => item.productId !== null) ?? [];
   const loose = items?.filter((item) => item.productId === null) ?? [];
   const suggestions = (suggestionList.data ?? []).filter((s) => !decided.includes(s.id));
+  // Hay algún cambio en curso: ni empezar, ni terminar, ni cancelar la compra hasta que acabe.
+  const busy = [add, addExisting, dismiss, setQuantity, remove, setInCart, setExpiry, finish, startShopping, cancelShopping].some(
+    (m) => m.isPending,
+  );
 
   // Para sugerir al escribir: moldes de la cesta que no están ya apuntados.
 
@@ -106,9 +110,12 @@ export function useShoppingList(storeId: string) {
       setDecided((all) => [...all, productId]);
       addExisting.mutate({ productId });
     },
+    busy,
     adding: add.isPending || addExisting.isPending,
     // Cuántas líneas de texto se están apuntando ahora mismo (para enseñar su esqueleto en la lista).
     addingText: add.isPending ? (add.variables?.names.length ?? 1) : 0,
+    // Un producto ya creado que se está apuntando ahora mismo (también al aceptar una sugerencia).
+    addingProduct: addExisting.isPending ? 1 : 0,
     setQuantity: (id: string, quantity: number) => setQuantity.mutate({ id, quantity }),
     removing,
     remove: (id: string) => {
@@ -119,7 +126,7 @@ export function useShoppingList(storeId: string) {
       );
     },
     toggleInCart: (id: string, inCart: boolean) => setInCart.mutate({ id, inCart }),
-    startShopping: () => startShopping.mutate({ storeId }),
+    startShopping: (onDone?: () => void) => startShopping.mutate({ storeId }, { onSuccess: onDone }),
     starting: startShopping.isPending,
     startFailed: startShopping.isError,
     cancelShopping: (onDone?: () => void) => cancelShopping.mutate({ storeId }, { onSuccess: onDone }),

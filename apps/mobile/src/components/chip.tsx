@@ -16,7 +16,7 @@ export function Chip({ label, selected = false, onPress, size = 'sm' }: Props) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`rounded-full ${md ? 'px-4 py-2' : 'px-3 py-1.5'} ${selected ? 'bg-neutral-900 dark:bg-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}>
+      className={`rounded-full border ${md ? 'px-4 py-2' : 'px-3 py-1.5'} ${selected ? 'border-neutral-900 bg-neutral-900 dark:border-white dark:bg-white' : 'border-neutral-300 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800'}`}>
       <Text
         className={`text-sm ${selected ? `${md ? 'font-semibold ' : ''}text-white dark:text-neutral-900` : 'text-neutral-700 dark:text-neutral-300'}`}>
         {label}

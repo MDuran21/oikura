@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import type { TicketItem } from '@/features/shopping/ticket-review';
 import { trpcClient } from '@/lib/trpc';
 
 export type TicketPhoto = {
@@ -8,32 +9,40 @@ export type TicketPhoto = {
   mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
 };
 
-export type ReadLine = { name: string; quantity: number };
-type ErrorKey = 'ticketNotConfigured' | 'ticketReadError' | 'ticketError';
+export type TicketReviewData = { items: TicketItem[]; notOnTicket: { id: string; name: string }[] };
 
-// Lee un ticket que puede venir en varias fotos, de arriba abajo. Las fotos se leen de una en una
-// (así cada petición es pequeña) y cada una recibe todo lo leído hasta ese momento.
+type ErrorKey = 'ticketNotConfigured' | 'ticketReadError' | 'ticketNothingToSort' | 'ticketError';
+
+// Etapa en curso: leyendo la foto `current` de `total`, o emparejando todo lo leído con la compra.
+type Progress = { stage: 'reading'; current: number; total: number } | { stage: 'pairing' };
+
+// Lee un ticket que puede venir en varias fotos, de arriba abajo, y lo empareja con lo comprado.
+// Las fotos se leen de una en una (así cada petición es pequeña) y cada una recibe todo lo leído
+// hasta ese momento. Con todas las líneas juntas se pide el emparejado, que es lo que se revisa.
 export function useReadTicket(storeId: string) {
-  const [lines, setLines] = useState<ReadLine[] | null>(null);
-  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  const [review, setReview] = useState<TicketReviewData | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
 
   // Devuelve la clave del error si algo falla, o null si todo fue bien.
   async function read(photos: TicketPhoto[]): Promise<ErrorKey | null> {
     if (progress || photos.length === 0) return null;
-    const all: ReadLine[] = [];
+    const lines: { name: string; quantity: number }[] = [];
     try {
       for (let i = 0; i < photos.length; i += 1) {
-        setProgress({ current: i + 1, total: photos.length });
+        setProgress({ stage: 'reading', current: i + 1, total: photos.length });
         const photo = photos[i] as TicketPhoto;
         const result = await trpcClient.ticket.read.mutate({
           storeId,
           imageBase64: photo.imageBase64,
           mimeType: photo.mimeType,
-          previousLines: all.map((line) => line.name),
+          previousLines: lines.map((line) => line.name),
         });
-        all.push(...result.lines);
+        lines.push(...result.lines);
       }
-      setLines(all);
+      if (lines.length === 0) return 'ticketReadError';
+
+      setProgress({ stage: 'pairing' });
+      setReview(await trpcClient.ticket.reconcile.mutate({ storeId, lines }));
       return null;
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
@@ -41,11 +50,13 @@ export function useReadTicket(storeId: string) {
         ? 'ticketNotConfigured'
         : message === 'TICKET_READ_FAILED'
           ? 'ticketReadError'
-          : 'ticketError';
+          : message === 'NOTHING_TO_SORT'
+            ? 'ticketNothingToSort'
+            : 'ticketError';
     } finally {
       setProgress(null);
     }
   }
 
-  return { lines, progress, read, reset: () => setLines(null) };
+  return { review, progress, read, reset: () => setReview(null) };
 }

@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { Skeleton } from '@/components/skeleton';
+import { notifyNow } from '@/lib/notifications';
 import { AddToList } from '@/features/shopping/add-to-list';
 import { ListRow } from '@/features/shopping/list-row';
 import { ListSuggestions } from '@/features/shopping/list-suggestions';
@@ -67,6 +68,13 @@ export default function ShoppingListScreen() {
   // Líneas de texto apuntándose ahora: se enseñan como esqueletos en su sitio hasta que llegan.
   const addingText = list.addingText;
   const lineSkeletons = Array.from({ length: addingText }, (_, i) => <Skeleton key={`adding-${i}`} className="h-14 rounded-xl" />);
+  // Igual con un producto ya creado: aparece su esqueleto en "Tus productos" (o en lo que falta por coger).
+  const addingProduct = list.addingProduct;
+  // Mientras se añade, se quita o cambia el estado de la compra (empezar, terminar, cancelar) la lista no se
+  // toca. Tachar y cambiar cantidades no bloquean entre sí, porque se tocan muchas veces seguidas.
+  const changingState = list.starting || list.cancelling || list.finishing || list.removing.length > 0;
+  const locked = changingState || list.adding;
+  const productSkeletons = Array.from({ length: addingProduct }, (_, i) => <Skeleton key={`adding-product-${i}`} className="h-14 rounded-xl" />);
 
   const renderPrepare = (lines: Line[]) =>
     lines.map((item) => (
@@ -129,11 +137,15 @@ export default function ShoppingListScreen() {
     onAddNames={list.addNames}
     onAddExisting={list.addExisting}
     adding={list.adding}
+    disabled={changingState}
   />
 
       </View>
 
-      <ScrollView contentContainerStyle={{ gap: 24, paddingHorizontal: 24, paddingBottom: 48, paddingTop: 12 }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        pointerEvents={locked ? 'none' : 'auto'}
+        contentContainerStyle={{ gap: 24, paddingHorizontal: 24, paddingBottom: 48, paddingTop: 12 }}
+        keyboardShouldPersistTaps="handled">
         {ready && !shopping ? (
           <ListSuggestions
             items={list.suggestions}
@@ -149,18 +161,19 @@ export default function ShoppingListScreen() {
               <Skeleton key={i} className="h-14 rounded-xl" />
             ))}
           </View>
-        ) : total === 0 && addingText === 0 ? (
+        ) : total === 0 && addingText === 0 && addingProduct === 0 ? (
           <View className="gap-1 py-2">
             <Text className="text-base font-medium text-black dark:text-white">{t('listEmptyTitle')}</Text>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('listEmptyText')}</Text>
           </View>
         ) : shopping ? (
           <>
-            {list.pending.length > 0 || addingText > 0 ? (
+            {list.pending.length > 0 || addingText > 0 || addingProduct > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('toGrab')} count={list.pending.length} />
                 <View className="gap-2">
                   {renderShop(list.pending)}
+                  {productSkeletons}
                   {lineSkeletons}
                 </View>
               </View>
@@ -175,10 +188,13 @@ export default function ShoppingListScreen() {
           </>
         ) : (
           <>
-            {list.associated.length > 0 ? (
+            {list.associated.length > 0 || addingProduct > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('yourProducts')} count={list.associated.length} />
-                <View className="gap-2">{renderPrepare(list.associated)}</View>
+                <View className="gap-2">
+                  {renderPrepare(list.associated)}
+                  {productSkeletons}
+                </View>
               </View>
             ) : null}
 
@@ -200,7 +216,16 @@ export default function ShoppingListScreen() {
             <ActionButton
               icon={ShoppingCart}
               label={t('startShopping')}
-              onPress={list.startShopping}
+              onPress={() =>
+                list.startShopping(() => {
+                  // Simula el aviso que recibiría el resto del hogar (de momento solo local; sin permiso, no pasa nada).
+                  void notifyNow(
+                    t('startedContentTitle', { store: store?.name ?? '' }),
+                    t('startedContentBody'),
+                  ).catch(() => {});
+                })
+              }
+              disabled={list.busy}
               loading={list.starting}
             />
           </View>
@@ -211,7 +236,7 @@ export default function ShoppingListScreen() {
             {badDates.size > 0 ? <Text className="text-sm text-red-600">{t('finishBadDates')}</Text> : null}
             {list.inCart.length > 0 ? (
               <ActionButton
-                disabled={badDates.size > 0}
+                disabled={badDates.size > 0 || list.busy}
                 label={t('finishShopping')}
                 onPress={() => {
                   list.resetFinish();
@@ -229,7 +254,7 @@ export default function ShoppingListScreen() {
                   list.cancelShopping();
                 }
               }}
-              disabled={list.cancelling}
+              disabled={list.cancelling || list.busy}
               hitSlop={8}
               className="items-center py-2">
               {list.cancelling ? (

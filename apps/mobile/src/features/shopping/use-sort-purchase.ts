@@ -21,14 +21,12 @@ export function useSortPurchase(storeId: string) {
   const createProduct = useMutation(trpc.list.createProductFromLine.mutationOptions({ onSuccess: refresh }));
   const ignore = useMutation(trpc.list.ignore.mutationOptions({ onSuccess: refresh }));
   const sort = useMutation(trpc.list.sort.mutationOptions({ onSuccess: refresh }));
-  const reconcile = useMutation(trpc.ticket.reconcile.mutationOptions());
   const applyTicket = useMutation(trpc.ticket.applyReceipt.mutationOptions({ onSuccess: refresh }));
   const fillEmoji = useMutation(trpc.product.fillEmoji.mutationOptions({ onSuccess: refresh }));
 
   const lines = query.data ?? [];
 
   return {
-    reconcile,
     applyTicket,
     loading: query.isPending,
     lines,

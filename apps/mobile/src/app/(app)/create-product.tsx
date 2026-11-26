@@ -83,7 +83,7 @@ export default function CreateProduct() {
             disabled={creation.isPending}
           />
 
-          <View pointerEvents={busy ? 'none' : 'auto'} className={`gap-6 ${busy ? 'opacity-40' : ''}`}>
+          <View collapsable={false} pointerEvents={busy ? 'none' : 'auto'} className={`gap-6 ${busy ? 'opacity-40' : ''}`}>
             <ProductNameField
               name={form.name}
               onNameChange={form.setName}

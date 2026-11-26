@@ -20,8 +20,10 @@ export function useCreateProduct() {
 
   const mutation = useMutation(
     trpc.product.create.mutationOptions({
-      onSuccess: async () => {
-        await Promise.all([
+      // No se espera a que termine: la pantalla se cierra en cuanto el servidor responde, sin quedarse
+      // repintando (y reordenando la lista de debajo) mientras se vuelve a pedir todo.
+      onSuccess: () => {
+        void Promise.all([
           queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey() }),
           queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() }),

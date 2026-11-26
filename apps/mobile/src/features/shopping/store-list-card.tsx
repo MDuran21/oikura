@@ -25,10 +25,11 @@ const STATUS_LABELS = {
   review: 'statusReview',
 } as const satisfies Record<ListStatus, string>;
 
-// Comprando si se pulsó "Empezar compra"; si no, por ordenar cuando hay compra sin ordenar;
-// y si no, solo se va apuntando.
-function statusOf(list: StoreList): ListStatus {
-  return list.shopping ? 'shopping' : list.drafts > 0 ? 'review' : 'writing';
+// La lista puede estar comprando (si se pulsó "Empezar compra") o apuntándose, y a la vez tener una compra
+// por ordenar: los dos estados se enseñan juntos. Sin lista apuntada y con compra por ordenar, solo el segundo.
+function statusesOf(list: StoreList): ListStatus[] {
+  const listStatus: ListStatus | null = list.shopping ? 'shopping' : list.pending > 0 || list.drafts === 0 ? 'writing' : null;
+  return [...(listStatus ? [listStatus] : []), ...(list.drafts > 0 ? ['review' as const] : [])];
 }
 
 function StatusPill({ status }: { status: ListStatus }) {
@@ -60,13 +61,13 @@ export function StoreListCard({ list }: { list: StoreList }) {
   const { t } = useTranslation('shopping');
   const router = useRouter();
   const icons = useIconColors();
-  const status = statusOf(list);
+  const statuses = statusesOf(list);
 
   // "Avisar al hogar": solo mientras se prepara la lista y ya hay algo apuntado.
   const [confirming, setConfirming] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [denied, setDenied] = useState(false);
-  const canNotify = status === 'writing' && list.pending > 0;
+  const canNotify = !list.shopping && list.pending > 0;
 
   const notify = async () => {
     setConfirming(false);
@@ -93,18 +94,22 @@ export function StoreListCard({ list }: { list: StoreList }) {
         <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">
           {t('listCardTitle')}
         </Text>
-        <Row label={t('listStatus')}>
-          <StatusPill status={status} />
+        <Row label={statuses.length > 1 ? t('listStatuses') : t('listStatus')}>
+          <View className="flex-row items-center gap-2">
+            {statuses.map((s) => (
+              <StatusPill key={s} status={s} />
+            ))}
+          </View>
         </Row>
         <Row label={t('listProducts')}>
           <Count value={list.pending} />
         </Row>
-        {status === 'shopping' ? (
+        {list.shopping ? (
           <Row label={t('listInCart')}>
             <Count value={list.inCart} />
           </Row>
         ) : null}
-        {status === 'review' ? (
+        {list.drafts > 0 ? (
           <Row label={t('listToConfirm')}>
             <Count value={list.drafts} />
           </Row>

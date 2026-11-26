@@ -16,11 +16,13 @@ type Props = {
   onAddNames: (names: string[]) => void;
   onAddExisting: (productId: string) => void;
   adding: boolean;
+  // Mientras la lista cambia de estado (empezar, terminar o cancelar la compra) no se puede tocar.
+  disabled?: boolean;
 };
 
 // Campo para apuntar algo en la lista. Mientras escribes busca entre los productos de la cesta:
 // si encaja alguno lo eliges; si no hay ninguno (o ninguno es el tuyo) lo apuntas tal cual, sin asociar.
-export function AddToList({ storeId, onAddNames, onAddExisting, adding }: Props) {
+export function AddToList({ storeId, onAddNames, onAddExisting, adding, disabled = false }: Props) {
   const { t } = useTranslation('shopping');
   const [text, setText] = useState('');
   const icons = useIconColors();
@@ -54,7 +56,7 @@ export function AddToList({ storeId, onAddNames, onAddExisting, adding }: Props)
   };
 
   return (
-    <View className="gap-2">
+    <View collapsable={false} pointerEvents={disabled ? 'none' : 'auto'} className={`gap-2 ${disabled ? 'opacity-50' : ''}`}>
       <View className="flex-row items-center gap-2">
         <Text className="text-base font-semibold text-black dark:text-white">{t('addTitle')}</Text>
         <HelpButton label={t('addHelpTitle')} paragraphs={[t('addHelpSearch'), t('addHelpNone')]} />
@@ -62,6 +64,7 @@ export function AddToList({ storeId, onAddNames, onAddExisting, adding }: Props)
 
       <TextInput
         value={text}
+        editable={!disabled}
         onChangeText={setText}
         onSubmitEditing={submit}
         placeholder={t('addPlaceholder')}
@@ -92,11 +95,12 @@ export function AddToList({ storeId, onAddNames, onAddExisting, adding }: Props)
             ) : (
             <Pressable
               key={p.id}
+              disabled={adding}
               onPress={() => {
                 onAddExisting(p.id);
                 setText('');
               }}
-              className="flex-row items-center gap-3 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800">
+              className={`flex-row items-center gap-3 rounded-lg bg-neutral-100 px-3 py-2 dark:bg-neutral-800 ${adding ? 'opacity-50' : ''}`}>
               {p.emoji ? <Text className="text-base">{p.emoji}</Text> : null}
               <Text numberOfLines={1} className="flex-1 text-sm text-neutral-700 dark:text-neutral-200">
                 {p.name}

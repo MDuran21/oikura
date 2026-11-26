@@ -14,9 +14,9 @@ import { Skeleton } from '@/components/skeleton';
 import { AssociateSheet } from '@/features/shopping/associate-sheet';
 import { CreateProductSheet } from '@/features/shopping/create-product-sheet';
 import { LooseLineCard } from '@/features/shopping/loose-line-card';
+import { TicketCard } from '@/features/shopping/ticket-card';
 import { useSortPurchase } from '@/features/shopping/use-sort-purchase';
 import { pickTicket, TicketReview, type Choice } from '@/features/shopping/ticket-review';
-import { TicketReadResult } from '@/features/shopping/ticket-read-result';
 import { useReadTicket, type TicketPhoto } from '@/features/shopping/use-read-ticket';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
 import { useStockDraft, type DraftProduct } from '@/features/stock/use-stock-draft';
@@ -89,7 +89,6 @@ export default function SortPurchase() {
   const [ticketMenu, setTicketMenu] = useState(false);
   const [ticketError, setTicketError] = useState<string | null>(null);
   const { t: tt } = useTranslation('shopping');
-  const review = sorter.reconcile.data;
 
   // El ticket puede ir en varias fotos (de arriba abajo): se van añadiendo y se leen todas juntas.
   const [photos, setPhotos] = useState<TicketPhoto[]>([]);
@@ -109,7 +108,7 @@ export default function SortPurchase() {
     setTicketMenu(true);
   };
 
-  // Modo prueba: solo se leen las fotos y se enseña lo que ha entendido la IA (no se empareja ni se guarda).
+  // Se leen las fotos, se empareja con lo comprado y se pasa a la revisión.
   const readPhotos = async () => {
     setTicketMenu(false);
     setTicketError(null);
@@ -117,7 +116,12 @@ export default function SortPurchase() {
     if (errorKey) setTicketError(tt(errorKey));
   };
 
-  const applyTicket = (resolutions: { rawName: string; quantity: number; choice: Choice }[]) =>
+  const applyTicket = (resolutions: { rawName: string; quantity: number; choice: Choice }[]) => {
+    // Qué va a cambiar, para contárselo al usuario al terminar (las líneas se refrescan después).
+    const adjusted = resolutions.filter(
+      (r) => r.choice.kind === 'line' && sorter.lines.find((l) => l.id === (r.choice as { id: string }).id)?.quantity !== r.quantity,
+    ).length;
+    const added = resolutions.filter((r) => r.choice.kind === 'product' || r.choice.kind === 'new').length;
     sorter.applyTicket.mutate(
       {
         storeId,
@@ -132,38 +136,60 @@ export default function SortPurchase() {
       },
       {
         onSuccess: () => {
-          // Las cantidades han cambiado: las cards se rehacen desde las líneas actualizadas.
-          draft.cards.forEach((c) => draft.remove(c.product.id));
-          seenLines.current.clear();
-          setProcessed(new Set());
-          sorter.reconcile.reset();
+          // Las cards no se rehacen: lo ajustado a mano se conserva y solo se aplica lo que cambia el ticket.
+          reader.reset();
+          setPhotos([]);
+          const parts = [
+            ...(adjusted > 0 ? [tt('ticketAdjusted', { count: adjusted })] : []),
+            ...(added > 0 ? [tt('ticketAdded', { count: added })] : []),
+          ];
+          const text = parts.length > 0 ? `${tt('ticketApplied')}: ${parts.join(', ')}` : tt('ticketApplied');
+          setToast({ id: Date.now(), text });
         },
       },
     );
+  };
 
 
   // Las líneas con producto pasan a ser cards de stock, una sola vez cada una.
   const seenLines = useRef(new Set<string>());
+  // Cantidad con la que se vio cada línea, para aplicar solo la diferencia cuando el ticket la cambia.
+  const seenQuantity = useRef(new Map<string, number>());
   // Réplica reactiva de seenLines: indica cuándo las cards ya están montadas.
   const [processed, setProcessed] = useState<Set<string>>(new Set());
   useEffect(() => {
+    for (const line of sorter.lines) {
+      if (line.productId === null || !seenLines.current.has(line.id)) continue;
+      const before = seenQuantity.current.get(line.id);
+      if (before !== undefined && before !== line.quantity) {
+        draft.shiftQuantity(line.productId, line.quantity - before);
+      }
+      seenQuantity.current.set(line.id, line.quantity);
+    }
+
     const fresh = sorter.lines.filter((l) => l.productId !== null && !seenLines.current.has(l.id));
     if (fresh.length === 0) return;
 
     const grouped = new Map<string, { product: DraftProduct; lots: { quantity: number; date: string | null }[] }>();
     for (const line of fresh) {
       seenLines.current.add(line.id);
+      seenQuantity.current.set(line.id, line.quantity);
       const productId = line.productId as string;
       const lot = { quantity: line.quantity, date: line.expiresOn ? isoToInput(line.expiresOn) : null };
 
-      // Si ya hay card de ese producto, la línea nueva se suma como otra tanda.
+      const nonFood = (line.category ?? 'food') !== 'food';
+
+      // Si ya hay card de ese producto, la línea nueva se suma como otra tanda (o, si no caduca, a su cantidad).
       if (draft.cards.some((c) => c.product.id === productId)) {
-        draft.addLotWith(productId, lot.quantity, lot.date ?? '');
+        if (nonFood) draft.addQuantity(productId, lot.quantity);
+        else draft.addLotWith(productId, lot.quantity, lot.date ?? '');
         continue;
       }
       const group = grouped.get(productId);
       if (group) {
-        group.lots.push(lot);
+        const first = group.lots[0];
+        if (nonFood && first) group.lots[0] = { ...first, quantity: first.quantity + lot.quantity };
+        else group.lots.push(lot);
       } else {
         grouped.set(productId, {
           product: {
@@ -254,7 +280,7 @@ export default function SortPurchase() {
             <Text className="text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
               {t('sortTitle')}
             </Text>
-            {store ? (
+            {store && !sorter.loading ? (
               <Text className="text-sm text-neutral-500 dark:text-neutral-400" numberOfLines={1}>
                 {store.name} · {t('sortCount', { count: total })}
               </Text>
@@ -278,30 +304,27 @@ export default function SortPurchase() {
             <Skeleton className="h-40 rounded-2xl" />
             <Skeleton className="h-40 rounded-2xl" />
           </View>
-        ) : reader.progress || sorter.reconcile.isPending ? (
+        ) : reader.progress ? (
           <Text className="py-6 text-center text-base text-neutral-500 dark:text-neutral-400">
-            {reader.progress && reader.progress.total > 1
-              ? tt('ticketReadingProgress', { current: reader.progress.current, total: reader.progress.total })
-              : tt('ticketReading')}
+            {reader.progress.stage === 'pairing'
+              ? tt('ticketPairing')
+              : reader.progress.total > 1
+                ? tt('ticketReadingProgress', { current: reader.progress.current, total: reader.progress.total })
+                : tt('ticketReading')}
           </Text>
-        ) : reader.lines ? (
-          <TicketReadResult
-            lines={reader.lines}
-            onClose={() => {
-              reader.reset();
-              setPhotos([]);
-            }}
-          />
-        ) : review ? (
+        ) : reader.review ? (
           <TicketReview
-            items={review.items}
-            notOnTicket={review.notOnTicket}
+            items={reader.review.items}
+            notOnTicket={reader.review.notOnTicket}
             storeId={storeId}
             lines={sorter.lines.map((l) => ({ id: l.id, name: l.name }))}
             applying={sorter.applyTicket.isPending}
             failed={sorter.applyTicket.isError}
             onApply={applyTicket}
-            onCancel={() => sorter.reconcile.reset()}
+            onCancel={() => {
+              reader.reset();
+              setPhotos([]);
+            }}
           />
         ) : total === 0 ? (
           <View className="gap-4 py-2">
@@ -309,16 +332,14 @@ export default function SortPurchase() {
               <Text className="text-base font-medium text-black dark:text-white">{t('sortEmptyTitle')}</Text>
               <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('sortEmptyText')}</Text>
             </View>
-            {/* Modo prueba del ticket: se puede subir aunque no haya nada por ordenar. */}
-            <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} />
+            {/* Sin nada por ordenar no hay con qué emparejar el ticket: el botón no se puede pulsar. */}
+            <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} disabled />
             {ticketError ? <Text className="text-sm text-red-600">{ticketError}</Text> : null}
           </View>
         ) : (
           <>
-            <View className="gap-2">
-              <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} />
-              {ticketError ? <Text className="text-sm text-red-600">{ticketError}</Text> : null}
-            </View>
+            <TicketCard onPress={() => setTicketMenu(true)} error={ticketError} />
+            <Text className="text-2xl font-bold text-black dark:text-white">{t('sortManual')}</Text>
             {draft.cards.length > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('sortToSave')} count={draft.cards.length} />

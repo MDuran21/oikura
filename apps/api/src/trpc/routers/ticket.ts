@@ -80,14 +80,21 @@ export const ticketRouter = router({
       return { lines: await extractTicket(input.imageBase64, input.mimeType, input.previousLines) }
     }),
 
-  // Lee el ticket y lo cruza con lo comprado y con los productos de la cesta. No guarda nada:
-  // la imagen se procesa en el momento y se descarta. Cada línea sale con su propuesta y su confianza.
+  // Cruza las líneas ya leídas del ticket (de una o varias fotos, ver `read`) con lo comprado y con los
+  // productos de la cesta. No guarda nada. Cada línea sale con su propuesta y su confianza.
   reconcile: householdProcedure
     .input(
       z.object({
         storeId: z.string().uuid(),
-        imageBase64: z.string().min(1).max(MAX_BASE64_LENGTH),
-        mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+        lines: z
+          .array(
+            z.object({
+              name: z.string().trim().min(1).max(160),
+              quantity: z.number().int().min(1).max(100),
+            }),
+          )
+          .min(1)
+          .max(300),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -100,8 +107,7 @@ export const ticketRouter = router({
         throw new TRPCError({ code: 'NOT_FOUND', message: 'STORE_NOT_FOUND' })
       }
 
-      const read = await extractTicket(input.imageBase64, input.mimeType)
-      const matched = await matchTicketLines(ctx.db, input.storeId, read)
+      const matched = await matchTicketLines(ctx.db, input.storeId, input.lines)
 
       const [purchased, products] = await Promise.all([
         ctx.db
@@ -124,6 +130,11 @@ export const ticketRouter = router({
           .from(product)
           .where(eq(product.storeId, input.storeId)),
       ])
+
+      // El ticket sirve para ordenar lo comprado: sin nada por ordenar no hay con qué emparejar.
+      if (purchased.length === 0) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'NOTHING_TO_SORT' })
+      }
 
       const used = new Set<string>()
       const items: Item[] = matched.map((m, index) => ({
