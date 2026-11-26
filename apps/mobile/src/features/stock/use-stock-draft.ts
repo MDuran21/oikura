@@ -22,9 +22,10 @@ const MAX_QUANTITY = 100;
 
 // Lo que vas a meter en casa antes de guardarlo: una card por producto elegido, que
 // empieza con lo que el producto ya sabe (su ubicación habitual y su duración).
-export function useStockDraft() {
-  const [cards, setCards] = useState<DraftCard[]>([]);
-  const nextKey = useRef(0);
+// `initial`: cards que ya había (un borrador guardado) para seguir donde se dejó.
+export function useStockDraft(initial?: DraftCard[]) {
+  const [cards, setCards] = useState<DraftCard[]>(() => initial ?? []);
+  const nextKey = useRef(Math.max(-1, ...(initial ?? []).flatMap((c) => c.lots.map((l) => l.key))) + 1);
 
   const newLot = (quantity: number, date: string): Lot => ({ key: nextKey.current++, quantity, date });
 

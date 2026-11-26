@@ -14,6 +14,7 @@ import { StockCard } from '@/components/stock-card';
 import { groupByExpiry } from '@/lib/expiry';
 import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
+import { purchaseDate, purchaseState } from '@/features/shopping/purchase-label';
 import { useShoppingStatus } from '@/features/shopping/use-shopping-status';
 import { usePendingSort } from '@/features/notifications/use-pending-sort';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
@@ -57,7 +58,8 @@ function GuideCard({ title, text, children }: { title: string; text: string; chi
 }
 
 export default function Home() {
-  const { t } = useTranslation('home');
+  const { t, i18n } = useTranslation('home');
+  const { t: ts } = useTranslation('shopping');
   const router = useRouter();
   const icons = useIconColors();
   const { data: household } = useQuery(trpc.household.getCurrent.queryOptions());
@@ -74,7 +76,9 @@ export default function Home() {
   const loadingInventory = entries === undefined || refreshingStock;
   const hasInventory = (entries?.length ?? 0) > 0;
   const noStores = stores?.length === 0;
-  const { shopping: shoppingNow, toSort } = useShoppingStatus();
+  const { shopping: shoppingNow } = useShoppingStatus();
+  // Compras terminadas que siguen abiertas, cada una con lo que le falta.
+  const { data: openPurchases = [] } = useQuery(trpc.purchase.list.queryOptions());
 
   return (
     <Screen withBottomInset={false}>
@@ -125,21 +129,21 @@ export default function Home() {
           </Section>
         ) : null}
 
-        {toSort.length > 0 ? (
+        {openPurchases.length > 0 ? (
           <Section title={t('toManage')}>
             <View className="gap-2 px-6">
-              {toSort.map((store) => (
+              {openPurchases.map((p) => (
                 <Pressable
-                  key={store.id}
-                  onPress={() => router.push({ pathname: '/sort/[storeId]', params: { storeId: store.id } })}
+                  key={p.id}
+                  onPress={() => router.push({ pathname: '/sort/[purchaseId]', params: { purchaseId: p.id } })}
                   className="flex-row items-center gap-3 rounded-xl bg-blue-100 px-4 py-3.5 dark:bg-blue-950">
                   <PackageCheck size={20} color="#2563eb" />
                   <View className="flex-1 gap-0.5">
                     <Text className="text-base font-semibold text-blue-800 dark:text-blue-200" numberOfLines={1}>
-                      {store.name}
+                      {p.storeName}
                     </Text>
-                    <Text className="text-sm text-blue-700 dark:text-blue-300">
-                      {t('toManageCount', { count: store.drafts })}
+                    <Text className="text-sm text-blue-700 dark:text-blue-300" numberOfLines={1}>
+                      {purchaseDate(p.finishedAt, i18n.language)} · {ts(purchaseState(p).key, { count: purchaseState(p).count })}
                     </Text>
                   </View>
                   <ChevronRight size={18} color="#2563eb" />

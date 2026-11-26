@@ -23,6 +23,9 @@ type Props = {
   // Luz verde para guardar. Si no se pasa onToggleAccepted, no se muestra el círculo.
   accepted?: boolean;
   onToggleAccepted?: () => void;
+  // Plegada o no, llevado desde fuera (para recordarlo al salir y volver). Sin esto, lo lleva la card.
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 };
 
 function Stepper({ onPress, label, children }: { onPress: () => void; label: string; children: ReactNode }) {
@@ -119,13 +122,26 @@ function LotRow({
 }
 
 // Una card por producto elegido: se retoca antes de guardarlo como stock de verdad.
-export function PendingStockCard({ card, locations, draft, onRemove, removing, emoji, accepted, onToggleAccepted }: Props) {
+export function PendingStockCard({
+  card,
+  locations,
+  draft,
+  onRemove,
+  removing,
+  emoji,
+  accepted,
+  onToggleAccepted,
+  collapsed: collapsedProp,
+  onToggleCollapsed,
+}: Props) {
   const { t } = useTranslation('inventory');
   const icons = useIconColors();
   const { product, lots } = card;
   const food = product.category === 'food';
   const total = lots.reduce((sum, l) => sum + l.quantity, 0);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedHere, setCollapsedHere] = useState(false);
+  const collapsed = collapsedProp ?? collapsedHere;
+  const toggleCollapsed = onToggleCollapsed ?? (() => setCollapsedHere((c) => !c));
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -142,7 +158,7 @@ export function PendingStockCard({ card, locations, draft, onRemove, removing, e
           </Pressable>
         ) : null}
         <Pressable
-          onPress={() => setCollapsed((c) => !c)}
+          onPress={toggleCollapsed}
           accessibilityRole="button"
           accessibilityLabel={collapsed ? t('stock.expand') : t('stock.collapse')}
           className="flex-1 flex-row items-center gap-3">

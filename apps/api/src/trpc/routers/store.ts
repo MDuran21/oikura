@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { and, asc, count, eq, inArray, ne, product, sql, stockItem, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 import { matchesAll, searchable, searchTokens } from '../search'
+import { MAX_OPEN_PURCHASES, openPurchaseCount } from '../purchase-state'
 
 export const storeRouter = router({
   // Cestas del hogar con cuántos productos tienen y cuántos están pendientes en su lista.
@@ -26,6 +27,11 @@ export const storeRouter = router({
         drafts: sql<number>`(
           select count(*)::int from list_item li
           where li.store_id = ${store.id} and li.purchased_at is not null and li.sorted_at is null
+        )`,
+        // Compras terminadas que siguen abiertas (por ordenar o por cerrar).
+        purchases: sql<number>`(
+          select count(*)::int from purchase p
+          where p.store_id = ${store.id} and p.closed_at is null
         )`,
       })
       .from(store)
@@ -88,7 +94,8 @@ export const storeRouter = router({
       if (!row) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'STORE_NOT_FOUND' })
       }
-      return row
+      // Compras abiertas de la cesta y cuántas puede tener a la vez.
+      return { ...row, purchases: await openPurchaseCount(ctx.db, row.id), maxPurchases: MAX_OPEN_PURCHASES }
     }),
 
   // Borra la cesta con todo lo que contiene: su stock, sus moldes (y sus alias,
@@ -169,6 +176,6 @@ export const storeRouter = router({
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })
       }
 
-      return { ...created, products: 0, shopping: false, pending: 0, inCart: 0, drafts: 0 }
+      return { ...created, products: 0, shopping: false, pending: 0, inCart: 0, drafts: 0, purchases: 0 }
     }),
 })

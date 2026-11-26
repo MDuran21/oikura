@@ -22,6 +22,8 @@ export function useShoppingList(storeId: string) {
       queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.store.get.queryKey({ id: storeId }) }),
       queryClient.invalidateQueries({ queryKey: trpc.suggestion.list.queryKey() }),
+      // Terminar la compra crea una compra nueva por ordenar.
+      queryClient.invalidateQueries({ queryKey: trpc.purchase.pathKey() }),
       // Lo apuntado deja de salir en el buscador.
       queryClient.invalidateQueries({ queryKey: trpc.product.search.pathKey() }),
     ]);
@@ -50,7 +52,8 @@ export function useShoppingList(storeId: string) {
   const remove = useMutation(trpc.list.remove.mutationOptions({ onSuccess: refresh }));
   // Líneas que se están quitando ahora mismo, para que se vea que algo está pasando.
   const [removing, setRemoving] = useState<string[]>([]);
-  const finish = useMutation(trpc.list.finish.mutationOptions({ onSuccess: refresh }));
+  // Al terminar se navega a ordenar: no se espera a la recarga, para no repintar la lista mientras se va.
+  const finish = useMutation(trpc.list.finish.mutationOptions({ onSuccess: () => void refresh() }));
   const startShopping = useMutation(trpc.list.startShopping.mutationOptions({ onSuccess: refresh }));
   const cancelShopping = useMutation(trpc.list.cancelShopping.mutationOptions({ onSuccess: refresh }));
   const setExpiry = useMutation(trpc.list.setExpiry.mutationOptions({ onSuccess: refresh }));
@@ -129,14 +132,18 @@ export function useShoppingList(storeId: string) {
     startShopping: (onDone?: () => void) => startShopping.mutate({ storeId }, { onSuccess: onDone }),
     starting: startShopping.isPending,
     startFailed: startShopping.isError,
+    startErrorCode: startShopping.error?.message ?? null,
     cancelShopping: (onDone?: () => void) => cancelShopping.mutate({ storeId }, { onSuccess: onDone }),
     cancelling: cancelShopping.isPending,
     cancelFailed: cancelShopping.isError,
     resetCancel: () => cancelShopping.reset(),
     setExpiry: (id: string, expiresOn: string | null) => setExpiry.mutate({ id, expiresOn }),
-    finish: (onDone?: () => void) => finish.mutate({ storeId }, { onSuccess: onDone }),
+    // Al terminar se crea la compra con lo cogido; `onDone` recibe su id para ir a ordenarla.
+    finish: (onDone?: (purchaseId: string) => void) =>
+      finish.mutate({ storeId }, { onSuccess: (result) => onDone?.(result.purchaseId) }),
     resetFinish: () => finish.reset(),
     finishing: finish.isPending,
     finishFailed: finish.error !== null,
+    finishErrorCode: finish.error?.message ?? null,
   };
 }

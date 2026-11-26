@@ -2,33 +2,40 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { trpc } from '@/lib/trpc';
 
-// Lo comprado y sin ordenar de una cesta, y las acciones para ordenarlo.
-export function useSortPurchase(storeId: string) {
+// Lo que queda por ordenar de una compra, y las acciones para ordenarlo y cerrarla.
+export function useSortPurchase(purchaseId: string) {
   const queryClient = useQueryClient();
-  const toSortKey = trpc.list.toSort.queryKey({ storeId });
+  const toSortKey = trpc.list.toSort.queryKey({ purchaseId });
 
-  const query = useQuery(trpc.list.toSort.queryOptions({ storeId }));
+  const query = useQuery(trpc.list.toSort.queryOptions({ purchaseId }));
 
-  const refresh = () =>
-    Promise.all([
+  // No se espera a que terminen: tras guardar se puede navegar fuera, y no conviene que la lista de
+  // debajo se repinte mientras la pantalla se cierra.
+  const refresh = () => {
+    void Promise.all([
       queryClient.invalidateQueries({ queryKey: toSortKey }),
-      queryClient.invalidateQueries({ queryKey: trpc.store.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.purchase.pathKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.ticket.get.queryKey({ purchaseId }) }),
+      // También el contador de compras abiertas de la cesta (puede dejar de estar al máximo).
+      queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.stock.pathKey() }),
       queryClient.invalidateQueries({ queryKey: trpc.product.pathKey() }),
     ]);
+  };
 
   const associate = useMutation(trpc.list.associate.mutationOptions({ onSuccess: refresh }));
   const createProduct = useMutation(trpc.list.createProductFromLine.mutationOptions({ onSuccess: refresh }));
   const ignore = useMutation(trpc.list.ignore.mutationOptions({ onSuccess: refresh }));
   const sort = useMutation(trpc.list.sort.mutationOptions({ onSuccess: refresh }));
-  const applyTicket = useMutation(trpc.ticket.applyReceipt.mutationOptions({ onSuccess: refresh }));
+  const close = useMutation(trpc.purchase.close.mutationOptions({ onSuccess: refresh }));
   const fillEmoji = useMutation(trpc.product.fillEmoji.mutationOptions({ onSuccess: refresh }));
 
   const lines = query.data ?? [];
 
   return {
-    applyTicket,
     loading: query.isPending,
+    // Ya se sabe qué hay por ordenar (si falla la carga, no hay que dar por hecho que no queda nada).
+    loaded: query.data !== undefined,
     lines,
     loose: lines.filter((l) => l.productId === null),
     // Cuántas líneas quedan ahora mismo por ordenar (lee la caché ya refrescada).
@@ -60,9 +67,13 @@ export function useSortPurchase(storeId: string) {
     resetCreate: () => createProduct.reset(),
     ignore: (id: string, onDone: () => void) => ignore.mutate({ id }, { onSuccess: onDone }),
     ignoring: ignore.isPending,
-    save: (input: Parameters<typeof sort.mutate>[0], onDone: () => void) =>
+    save: (input: Parameters<typeof sort.mutate>[0], onDone: (result: { closed: boolean }) => void) =>
       sort.mutate(input, { onSuccess: onDone }),
     saving: sort.isPending,
     saveFailed: sort.isError,
+    close: (onDone: () => void) => close.mutate({ id: purchaseId }, { onSuccess: onDone }),
+    closing: close.isPending,
+    closeFailed: close.isError,
+    resetClose: () => close.reset(),
   };
 }

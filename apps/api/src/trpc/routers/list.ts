@@ -1,15 +1,17 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, asc, eq, inArray, isNotNull, isNull, listItem, location, product, productAlias, stockItem, store } from '@oikura/db'
+import { and, asc, eq, inArray, isNotNull, isNull, listItem, location, product, productAlias, purchase, stockItem, store } from '@oikura/db'
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
 import { isSameName } from '../search'
+import { MAX_OPEN_PURCHASES, closeIfDone, openPurchaseCount, ownPurchase } from '../purchase-state'
 import type { AppContext } from '../context'
 
 // La lista de una cesta son líneas de texto (`list_item`). Una línea está "identificada" si
 // tiene `productId`; si no, es solo lo que escribiste y el producto, si hace falta, se crea
 // al ordenar la compra. "Apuntando", "comprando" y "por ordenar" se deducen de las líneas:
-// sin `purchasedAt` están en la lista; con `purchasedAt` ya se compraron y esperan orden.
+// sin `purchasedAt` están en la lista; con `purchasedAt` ya se compraron, pertenecen a una compra
+// (`purchaseId`) y esperan a ordenarse.
 
 type Ctx = AppContext & { household: { id: string } }
 
@@ -58,7 +60,7 @@ async function assertShopping(ctx: Ctx, storeId: string) {
 // Una línea comprada que todavía no se ha ordenado, del hogar.
 async function assertUnsortedLine(ctx: Ctx, id: string) {
   const [own] = await ctx.db
-    .select({ id: listItem.id, storeId: listItem.storeId })
+    .select({ id: listItem.id, storeId: listItem.storeId, purchaseId: listItem.purchaseId })
     .from(listItem)
     .where(
       and(
@@ -76,11 +78,11 @@ async function assertUnsortedLine(ctx: Ctx, id: string) {
 }
 
 export const listRouter = router({
-  // Lo comprado y aún sin ordenar de una cesta, con lo que sabe su producto (si lo tiene).
+  // Lo aún sin ordenar de una compra, con lo que sabe su producto (si lo tiene).
   toSort: householdProcedure
-    .input(z.object({ storeId: z.string().uuid() }))
+    .input(z.object({ purchaseId: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
-      await assertOwnStore(ctx, input.storeId)
+      await ownPurchase(ctx, input.purchaseId)
 
       return ctx.db
         .select({
@@ -99,13 +101,7 @@ export const listRouter = router({
         .from(listItem)
         .innerJoin(store, eq(store.id, listItem.storeId))
         .leftJoin(product, eq(product.id, listItem.productId))
-        .where(
-          and(
-            eq(listItem.storeId, input.storeId),
-            isNotNull(listItem.purchasedAt),
-            isNull(listItem.sortedAt),
-          ),
-        )
+        .where(and(eq(listItem.purchaseId, input.purchaseId), isNull(listItem.sortedAt)))
         .orderBy(asc(listItem.createdAt))
     }),
 
@@ -199,15 +195,19 @@ export const listRouter = router({
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const line = await assertUnsortedLine(ctx, input.id)
-      await ctx.db.update(listItem).set({ sortedAt: new Date() }).where(eq(listItem.id, line.id))
+      return ctx.db.transaction(async (tx) => {
+        await tx.update(listItem).set({ sortedAt: new Date() }).where(eq(listItem.id, line.id))
+        // Si era lo último y el ticket ya estaba aplicado, la compra queda cerrada.
+        return { closed: line.purchaseId ? await closeIfDone(tx, line.purchaseId) : false }
+      })
     }),
 
-  // Ordena la compra: crea el stock de lo que has revisado y da esas líneas por ordenadas.
+  // Ordena (parte de) una compra: crea el stock de lo que has revisado y da esas líneas por ordenadas.
   // Todo o nada. Lo que no se incluye sigue pendiente.
   sort: householdProcedure
     .input(
       z.object({
-        storeId: z.string().uuid(),
+        purchaseId: z.string().uuid(),
         items: z
           .array(
             z.object({
@@ -229,7 +229,7 @@ export const listRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertOwnStore(ctx, input.storeId)
+      await ownPurchase(ctx, input.purchaseId, { open: true })
 
       const lineIds = input.items.flatMap((i) => i.lineIds)
       const productIds = [...new Set(input.items.map((i) => i.productId))]
@@ -243,8 +243,7 @@ export const listRouter = router({
             and(
               inArray(listItem.id, lineIds),
               eq(listItem.householdId, ctx.household.id),
-              eq(listItem.storeId, input.storeId),
-              isNotNull(listItem.purchasedAt),
+              eq(listItem.purchaseId, input.purchaseId),
               isNull(listItem.sortedAt),
             ),
           ),
@@ -269,7 +268,7 @@ export const listRouter = router({
       const byId = new Map(products.map((p) => [p.id, p]))
       const purchasedAt = new Date()
 
-      await ctx.db.transaction(async (tx) => {
+      const closed = await ctx.db.transaction(async (tx) => {
         await tx.insert(stockItem).values(
           input.items.flatMap((item) =>
             item.lots.map((lot) => ({
@@ -294,9 +293,10 @@ export const listRouter = router({
         }
 
         await tx.update(listItem).set({ sortedAt: purchasedAt }).where(inArray(listItem.id, lineIds))
+        return closeIfDone(tx, input.purchaseId)
       })
 
-      return { saved: lineIds.length }
+      return { saved: lineIds.length, closed }
     }),
 
   // Lo apuntado en la lista de una cesta, cogido o no.
@@ -494,6 +494,10 @@ export const listRouter = router({
     .input(z.object({ storeId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       await assertOwnStore(ctx, input.storeId)
+      // Con el máximo de compras abiertas no se empieza otra hasta gestionar alguna.
+      if ((await openPurchaseCount(ctx.db, input.storeId)) >= MAX_OPEN_PURCHASES) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'PURCHASE_LIMIT' })
+      }
       const [first] = await ctx.db
         .select({ id: listItem.id })
         .from(listItem)
@@ -544,10 +548,25 @@ export const listRouter = router({
       await assertShopping(ctx, input.storeId)
 
       return ctx.db.transaction(async (tx) => {
-        // Una sola fecha para toda la compra: es lo que la agrupa al ordenarla después.
+        // Se bloquea la cesta para que dos compras terminadas a la vez no se salten el máximo.
+        await tx.select({ id: store.id }).from(store).where(eq(store.id, input.storeId)).for('update')
+        if ((await openPurchaseCount(tx, input.storeId)) >= MAX_OPEN_PURCHASES) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'PURCHASE_LIMIT' })
+        }
+
+        // Lo cogido pasa a ser una compra nueva, con su propia fecha: se ordena (y se comprueba con
+        // su ticket) por separado de otras compras de la misma cesta que sigan abiertas.
+        const finishedAt = new Date()
+        const [created] = await tx
+          .insert(purchase)
+          .values({ householdId: ctx.household.id, storeId: input.storeId, finishedAt })
+          .returning({ id: purchase.id })
+        if (!created) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' })
+        }
         const bought = await tx
           .update(listItem)
-          .set({ purchasedAt: new Date() })
+          .set({ purchasedAt: finishedAt, purchaseId: created.id })
           .where(
             and(
               eq(listItem.storeId, input.storeId),
@@ -557,12 +576,13 @@ export const listRouter = router({
           )
           .returning({ id: listItem.id })
 
+        // Al lanzar el error se deshace también la compra recién creada.
         if (bought.length === 0) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'CART_EMPTY' })
         }
 
         await tx.update(store).set({ shoppingStartedAt: null }).where(eq(store.id, input.storeId))
-        return { created: bought.length }
+        return { created: bought.length, purchaseId: created.id }
       })
     }),
 })

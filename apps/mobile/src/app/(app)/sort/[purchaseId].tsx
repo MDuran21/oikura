@@ -1,32 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
-import { X } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
-import { Sheet } from '@/components/sheet';
-import { Toast } from '@/components/toast';
 import { Skeleton } from '@/components/skeleton';
+import { Toast } from '@/components/toast';
 import { AssociateSheet } from '@/features/shopping/associate-sheet';
 import { CreateProductSheet } from '@/features/shopping/create-product-sheet';
 import { LooseLineCard } from '@/features/shopping/loose-line-card';
+import { purchaseDate } from '@/features/shopping/purchase-label';
+import { clearSortDraft, flushSortDraft, loadSortDraft, saveSortDraft } from '@/features/shopping/sort-draft-store';
 import { TicketCard } from '@/features/shopping/ticket-card';
 import { useSortPurchase } from '@/features/shopping/use-sort-purchase';
-import { pickTicket, TicketReview, type Choice } from '@/features/shopping/ticket-review';
-import { useReadTicket, type TicketPhoto } from '@/features/shopping/use-read-ticket';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
 import { useStockDraft, type DraftProduct } from '@/features/stock/use-stock-draft';
+import { TicketPhotosSheet } from '@/features/ticket/ticket-photos-sheet';
+import { startTicket, takePurchaseNotice, type TicketPhoto } from '@/features/ticket/ticket-runner';
+import { ticketErrorKey, useTicket } from '@/features/ticket/use-ticket';
 import { isDateInputInvalid, isoToInput, parseDateInput } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
-import { useIconColors } from '@/lib/use-icon-colors';
 import { useRouter } from '@/lib/router';
 
 const MAX_NAMES_IN_DIALOG = 3;
-// Fotos como máximo por ticket.
+// Fotos como máximo al empezar un ticket.
 const MAX_TICKET_PHOTOS = 4;
 
 type Target = { id: string; name: string };
@@ -45,10 +45,11 @@ function SectionTitle({ label, count, hint }: { label: string; count: number; hi
   );
 }
 
-// Ordenar lo comprado: cada línea acaba en el inventario con su ubicación y su caducidad.
-// Lo que dejes sin resolver sigue pendiente para otro momento.
+// Ordenar una compra: cada línea acaba en el inventario con su ubicación y su caducidad, y se puede
+// comprobar todo con el ticket. Lo que dejes sin resolver sigue pendiente para otro momento. Cuando
+// ya no queda nada, la compra se cierra (sola si su ticket está aplicado; si no, a mano).
 export default function SortPurchase() {
-  const { t } = useTranslation('shopping');
+  const { t, i18n } = useTranslation('shopping');
   const { t: ti } = useTranslation('inventory');
   const { t: tc } = useTranslation('common');
   const router = useRouter();
@@ -56,20 +57,32 @@ export default function SortPurchase() {
   const navigation = useNavigation() as unknown as {
     addListener: (type: 'beforeRemove', listener: (e: { preventDefault: () => void }) => void) => () => void;
   };
-  const { storeId } = useLocalSearchParams<{ storeId: string }>();
+  const { purchaseId } = useLocalSearchParams<{ purchaseId: string }>();
 
-  const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
+  const purchase = useQuery(trpc.purchase.get.queryOptions({ id: purchaseId }));
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
-  const sorter = useSortPurchase(storeId);
-  const draft = useStockDraft();
+  const sorter = useSortPurchase(purchaseId);
+  // Lo que se llevaba ajustado a mano de esta compra (si se salió antes), para seguir igual.
+  const [stored] = useState(() => loadSortDraft(purchaseId));
+  const draft = useStockDraft(stored?.cards);
+  const ticket = useTicket(purchaseId);
 
   const [creating, setCreating] = useState<Target | null>(null);
   const [associating, setAssociating] = useState<Target | null>(null);
   const [ignoring, setIgnoring] = useState<Target | null>(null);
   const [warning, setWarning] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
 
-  // Mientras se guarda no se puede salir de la página (ni con el gesto o el botón atrás del sistema).
+  // Avisos que deja la página del ticket (p. ej. al aplicarlo), para verlos al volver aquí.
+  useFocusEffect(
+    useCallback(() => {
+      const text = takePurchaseNotice(purchaseId);
+      if (text) setToast({ id: Date.now(), text });
+    }, [purchaseId]),
+  );
+
+  // Mientras se guarda o se cierra no se puede salir de la página (ni con el gesto o el botón atrás).
   // `leaving` deja pasar la navegación propia que se hace al terminar con éxito.
   const leaving = useRef(false);
   const busyRef = useRef(false);
@@ -79,85 +92,72 @@ export default function SortPurchase() {
     });
   }, [navigation]);
   // Solo se guarda lo que has aceptado: dar luz verde a cada card.
-  const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  const [accepted, setAccepted] = useState<Set<string>>(() => new Set(stored?.accepted ?? []));
+  // Cards plegadas: también se recuerdan al salir y volver.
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(stored?.collapsed ?? []));
+  const toggleCollapsed = (productId: string) =>
+    setCollapsed((all) => {
+      const next = new Set(all);
+      if (!next.delete(productId)) next.add(productId);
+      return next;
+    });
   const toggleAccepted = (productId: string) =>
     setAccepted((all) => {
       const next = new Set(all);
       if (!next.delete(productId)) next.add(productId);
       return next;
     });
-  const [ticketMenu, setTicketMenu] = useState(false);
-  const [ticketError, setTicketError] = useState<string | null>(null);
-  const { t: tt } = useTranslation('shopping');
 
-  // El ticket puede ir en varias fotos (de arriba abajo): se van añadiendo y se leen todas juntas.
-  const [photos, setPhotos] = useState<TicketPhoto[]>([]);
-  const reader = useReadTicket(storeId);
-  const icons = useIconColors();
-
-  const addPhoto = async (from: 'camera' | 'gallery') => {
-    setTicketMenu(false);
-    setTicketError(null);
-    const picked = await pickTicket(from);
-    if (picked === 'denied') return setTicketError(tt('ticketDenied'));
-    if (picked === 'big') {
-      setTicketError(tt('ticketTooBig'));
-    } else if (picked) {
-      setPhotos((all) => [...all, { key: `${Date.now()}-${all.length}`, ...picked }]);
+  // Subir el ticket: se eligen las fotos aquí, se crea en el servidor y se pasa a su página, donde se
+  // ve cómo se lee. A partir de ahí sigue solo aunque salgas.
+  const [photosOpen, setPhotosOpen] = useState(false);
+  const [startingTicket, setStartingTicket] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const openTicket = () => {
+    setOpening(true);
+    router.push({ pathname: '/ticket/[purchaseId]', params: { purchaseId } });
+  };
+  // Al volver de la pantalla del ticket el botón vuelve a estar listo.
+  useFocusEffect(
+    useCallback(() => {
+      setOpening(false);
+    }, []),
+  );
+  const readPhotos = async (photos: TicketPhoto[]) => {
+    setStartingTicket(true);
+    setStartError(null);
+    try {
+      await startTicket(purchaseId, photos);
+      setPhotosOpen(false);
+      openTicket();
+    } catch (error) {
+      setStartError(t(ticketErrorKey(error instanceof Error ? error.message : null) ?? 'ticketError'));
+    } finally {
+      setStartingTicket(false);
     }
-    setTicketMenu(true);
   };
-
-  // Se leen las fotos, se empareja con lo comprado y se pasa a la revisión.
-  const readPhotos = async () => {
-    setTicketMenu(false);
-    setTicketError(null);
-    const errorKey = await reader.read(photos);
-    if (errorKey) setTicketError(tt(errorKey));
-  };
-
-  const applyTicket = (resolutions: { rawName: string; quantity: number; choice: Choice }[]) => {
-    // Qué va a cambiar, para contárselo al usuario al terminar (las líneas se refrescan después).
-    const adjusted = resolutions.filter(
-      (r) => r.choice.kind === 'line' && sorter.lines.find((l) => l.id === (r.choice as { id: string }).id)?.quantity !== r.quantity,
-    ).length;
-    const added = resolutions.filter((r) => r.choice.kind === 'product' || r.choice.kind === 'new').length;
-    sorter.applyTicket.mutate(
-      {
-        storeId,
-        resolutions: resolutions.map((r) => ({
-          rawName: r.rawName,
-          quantity: r.quantity,
-          target:
-            r.choice.kind === 'new' || r.choice.kind === 'ignore'
-              ? { kind: r.choice.kind }
-              : { kind: r.choice.kind, id: r.choice.id },
-        })),
-      },
-      {
-        onSuccess: () => {
-          // Las cards no se rehacen: lo ajustado a mano se conserva y solo se aplica lo que cambia el ticket.
-          reader.reset();
-          setPhotos([]);
-          const parts = [
-            ...(adjusted > 0 ? [tt('ticketAdjusted', { count: adjusted })] : []),
-            ...(added > 0 ? [tt('ticketAdded', { count: added })] : []),
-          ];
-          const text = parts.length > 0 ? `${tt('ticketApplied')}: ${parts.join(', ')}` : tt('ticketApplied');
-          setToast({ id: Date.now(), text });
-        },
-      },
-    );
-  };
-
 
   // Las líneas con producto pasan a ser cards de stock, una sola vez cada una.
-  const seenLines = useRef(new Set<string>());
-  // Cantidad con la que se vio cada línea, para aplicar solo la diferencia cuando el ticket la cambia.
-  const seenQuantity = useRef(new Map<string, number>());
+  const seenLines = useRef(new Set<string>(Object.keys(stored?.seen ?? {})));
+  // Cantidad con la que se vio cada línea, para aplicar solo la diferencia cuando el ticket la cambia:
+  // así lo que hayas ajustado a mano (fechas, tandas, ubicación) se conserva.
+  const seenQuantity = useRef(new Map<string, number>(Object.entries(stored?.seen ?? {})));
   // Réplica reactiva de seenLines: indica cuándo las cards ya están montadas.
-  const [processed, setProcessed] = useState<Set<string>>(new Set());
+  const [processed, setProcessed] = useState<Set<string>>(() => new Set(Object.keys(stored?.seen ?? {})));
   useEffect(() => {
+    if (!sorter.loaded) return;
+    // Lo que ya no está por ordenar (se guardó o se quitó, aquí o en otro móvil) sale del borrador.
+    const present = new Set(sorter.lines.map((l) => l.id));
+    for (const id of [...seenLines.current]) {
+      if (!present.has(id)) {
+        seenLines.current.delete(id);
+        seenQuantity.current.delete(id);
+      }
+    }
+    const productsLeft = new Set(sorter.lines.flatMap((l) => (l.productId ? [l.productId] : [])));
+    for (const card of draft.cards) if (!productsLeft.has(card.product.id)) draft.remove(card.product.id);
+
     for (const line of sorter.lines) {
       if (line.productId === null || !seenLines.current.has(line.id)) continue;
       const before = seenQuantity.current.get(line.id);
@@ -209,9 +209,30 @@ export default function SortPurchase() {
     for (const { product, lots } of grouped.values()) draft.add(product, lots);
     setProcessed(new Set(seenLines.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sorter.lines]);
+  }, [sorter.lines, sorter.loaded]);
 
-  busyRef.current = sorter.saving;
+  // Todo lo que tocas a mano se guarda solo en el móvil: salir o cerrar la app no lo pierde.
+  useEffect(() => {
+    if (!sorter.loaded) return;
+    saveSortDraft(purchaseId, {
+      cards: draft.cards,
+      accepted: [...accepted],
+      seen: Object.fromEntries(seenQuantity.current),
+      // Solo las de cards que siguen ahí.
+      collapsed: [...collapsed].filter((id) => draft.cards.some((c) => c.product.id === id)),
+    });
+  }, [draft.cards, accepted, collapsed, sorter.lines, sorter.loaded, purchaseId]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flushSortDraft(purchaseId);
+    });
+    return () => {
+      sub.remove();
+      flushSortDraft(purchaseId);
+    };
+  }, [purchaseId]);
+
+  busyRef.current = sorter.saving || sorter.closing;
   const toSave = draft.cards.filter((c) => accepted.has(c.product.id));
 
   // Lo primero que impide guardar lo aceptado, dicho con el nombre del producto.
@@ -237,7 +258,7 @@ export default function SortPurchase() {
     const savedIds = toSave.map((c) => c.product.id);
     sorter.save(
       {
-        storeId,
+        purchaseId,
         items: toSave.map((card) => ({
           productId: card.product.id,
           // La pantalla no deja guardar mientras falte alguna ubicación.
@@ -249,28 +270,69 @@ export default function SortPurchase() {
           })),
         })),
       },
-      () => {
+      (result) => {
         savedIds.forEach((id) => draft.remove(id));
         setAccepted(new Set());
         const shown = names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '');
         const saved = names.length === 1 ? ti('stock.savedOne', { name: shown }) : ti('stock.savedMany', { names: shown });
-        // Si aún queda algo por ordenar, el aviso se da aquí mismo.
-        if (sorter.remaining() > 0) {
-          setToast({ id: Date.now(), text: saved });
+        // La compra quedó cerrada (todo ordenado y con su ticket aplicado): se va al inventario.
+        if (result.closed) {
+          leaving.current = true;
+          router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
           return;
         }
-        leaving.current = true;
-        router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
+        // Si no, se sigue aquí: o queda algo por ordenar, o toca cerrarla (con o sin ticket).
+        setToast({ id: Date.now(), text: saved });
       },
     );
   };
 
   const onSave = () => (withoutDate.length > 0 ? setWarning(true) : save());
 
+  const close = () =>
+    sorter.close(() => {
+      setConfirmClose(false);
+      leaving.current = true;
+      router.back();
+    });
+  // Cerrar siempre se confirma (no tiene vuelta atrás). Con un ticket a medias se avisa además de que
+  // se descartará.
+  const ticketInProgress = ticket.phase !== 'none' && ticket.phase !== 'applied';
+  const onClose = () => {
+    sorter.resetClose();
+    setConfirmClose(true);
+  };
+
   // Hasta que las cards de lo asociado no están montadas (tardan más) se sigue mostrando el skeleton.
   const cardsReady = sorter.lines.every((l) => l.productId === null || processed.has(l.id));
-  const ready = !sorter.loading && store !== undefined && locations !== undefined && cardsReady;
+  const info = purchase.data;
+  const gone = purchase.isError;
+  const closed = info?.closedAt != null;
+  // Solo se olvida el borrador si la compra se cerró o ya no existe (un fallo de red no cuenta).
+  const notFound = purchase.error?.message === 'PURCHASE_NOT_FOUND';
+  useEffect(() => {
+    if (closed || notFound) clearSortDraft(purchaseId);
+  }, [closed, notFound, purchaseId]);
+  const ready = gone || closed || (!sorter.loading && info !== undefined && locations !== undefined && cardsReady && !ticket.loading);
   const total = sorter.lines.length;
+  const progress = {
+    current: Math.min((ticket.ticket?.photosRead ?? 0) + 1, ticket.ticket?.photosTotal ?? 1),
+    total: ticket.ticket?.photosTotal ?? 1,
+    pairing: ticket.pairing,
+  };
+  const ticketCard = (closing: boolean) => (
+    <TicketCard
+      phase={ticket.phase}
+      progress={progress}
+      closing={closing}
+      onUpload={() => {
+        setStartError(null);
+        setPhotosOpen(true);
+      }}
+      onOpen={openTicket}
+      opening={opening}
+    />
+  );
 
   return (
     <Screen>
@@ -280,22 +342,27 @@ export default function SortPurchase() {
             <Text className="text-2xl font-bold text-black dark:text-white" numberOfLines={1}>
               {t('sortTitle')}
             </Text>
-            {store && !sorter.loading ? (
+            {info ? (
               <Text className="text-sm text-neutral-500 dark:text-neutral-400" numberOfLines={1}>
-                {store.name} · {t('sortCount', { count: total })}
+                {info.storeName} · {purchaseDate(info.finishedAt, i18n.language)}
               </Text>
-            ) : (
-              <Skeleton className="h-4 w-32 rounded-md" />
+            ) : gone ? null : (
+              <Skeleton className="h-4 w-40 rounded-md" />
             )}
+            {info && !closed && !sorter.loading ? (
+              <Text className="text-sm text-neutral-500 dark:text-neutral-400" numberOfLines={1}>
+                {t('sortCount', { count: total })}
+              </Text>
+            ) : null}
           </View>
-          <Pressable onPress={() => router.back()} hitSlop={8} disabled={sorter.saving}>
+          <Pressable onPress={() => router.back()} hitSlop={8} disabled={sorter.saving || sorter.closing}>
             <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
           </Pressable>
         </View>
       </View>
 
       <ScrollView
-        pointerEvents={sorter.saving ? 'none' : 'auto'}
+        pointerEvents={sorter.saving || sorter.closing ? 'none' : 'auto'}
         style={{ opacity: sorter.saving ? 0.6 : 1 }}
         contentContainerStyle={{ gap: 24, paddingHorizontal: 24, paddingBottom: 48, paddingTop: 12 }}
         keyboardShouldPersistTaps="handled">
@@ -304,42 +371,54 @@ export default function SortPurchase() {
             <Skeleton className="h-40 rounded-2xl" />
             <Skeleton className="h-40 rounded-2xl" />
           </View>
-        ) : reader.progress ? (
-          <Text className="py-6 text-center text-base text-neutral-500 dark:text-neutral-400">
-            {reader.progress.stage === 'pairing'
-              ? tt('ticketPairing')
-              : reader.progress.total > 1
-                ? tt('ticketReadingProgress', { current: reader.progress.current, total: reader.progress.total })
-                : tt('ticketReading')}
-          </Text>
-        ) : reader.review ? (
-          <TicketReview
-            items={reader.review.items}
-            notOnTicket={reader.review.notOnTicket}
-            storeId={storeId}
-            lines={sorter.lines.map((l) => ({ id: l.id, name: l.name }))}
-            applying={sorter.applyTicket.isPending}
-            failed={sorter.applyTicket.isError}
-            onApply={applyTicket}
-            onCancel={() => {
-              reader.reset();
-              setPhotos([]);
-            }}
-          />
-        ) : total === 0 ? (
+        ) : gone || closed ? (
+          // La compra ya no está (se borró su cesta) o se cerró (aquí o en otro móvil).
           <View className="gap-4 py-2">
             <View className="gap-1">
-              <Text className="text-base font-medium text-black dark:text-white">{t('sortEmptyTitle')}</Text>
-              <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('sortEmptyText')}</Text>
+              <Text className="text-base font-medium text-black dark:text-white">
+                {gone ? t('purchaseGoneTitle') : t('purchaseClosedTitle')}
+              </Text>
+              <Text className="text-base text-neutral-500 dark:text-neutral-400">
+                {gone ? t('purchaseGoneText') : t('purchaseClosedText')}
+              </Text>
             </View>
-            {/* Sin nada por ordenar no hay con qué emparejar el ticket: el botón no se puede pulsar. */}
-            <ActionButton label={tt('ticketUpload')} onPress={() => setTicketMenu(true)} disabled />
-            {ticketError ? <Text className="text-sm text-red-600">{ticketError}</Text> : null}
+            <ActionButton label={tc('back')} onPress={() => router.back()} />
+          </View>
+        ) : total === 0 ? (
+          // Todo ordenado: último paso, comprobarla con el ticket si quieres y cerrarla.
+          <View className="gap-4 py-2">
+            <View className="gap-1">
+              <Text className="text-base font-medium text-black dark:text-white">{t('sortDoneTitle')}</Text>
+              <Text className="text-base text-neutral-500 dark:text-neutral-400">
+                {ticketInProgress ? t('sortDoneTicketText') : t('sortDoneText')}
+              </Text>
+            </View>
+            {ticketCard(true)}
+            {sorter.closeFailed && !confirmClose ? (
+              <Text className="text-sm text-red-600">{t('closePurchaseError')}</Text>
+            ) : null}
+            <Pressable
+              onPress={onClose}
+              disabled={sorter.closing}
+              accessibilityRole="button"
+              className={`items-center rounded-xl border border-neutral-300 py-3 dark:border-neutral-700 ${
+                sorter.closing ? 'opacity-50' : ''
+              }`}>
+              <Text className="text-base font-medium text-black dark:text-white">{t('closePurchase')}</Text>
+            </Pressable>
           </View>
         ) : (
           <>
-            <TicketCard onPress={() => setTicketMenu(true)} error={ticketError} />
+            {ticketCard(false)}
             <Text className="text-2xl font-bold text-black dark:text-white">{t('sortManual')}</Text>
+            {ticketInProgress ? (
+              <Text className="text-sm text-neutral-600 dark:text-neutral-300">{t('sortLockedByTicket')}</Text>
+            ) : null}
+            {/* Con un ticket en marcha se termina primero el ticket: lo de a mano se ve, pero no se toca. */}
+            <View
+              pointerEvents={ticketInProgress ? 'none' : 'auto'}
+              style={{ opacity: ticketInProgress ? 0.45 : 1 }}
+              className="gap-6">
             {draft.cards.length > 0 ? (
               <View className="gap-3">
                 <SectionTitle label={t('sortToSave')} count={draft.cards.length} />
@@ -352,6 +431,8 @@ export default function SortPurchase() {
                       draft={draft}
                       accepted={accepted.has(card.product.id)}
                       onToggleAccepted={() => toggleAccepted(card.product.id)}
+                      collapsed={collapsed.has(card.product.id)}
+                      onToggleCollapsed={() => toggleCollapsed(card.product.id)}
                       emoji={sorter.lines.find((l) => l.productId === card.product.id)?.emoji}
                       onRemove={() => {
                         // Quitar una card aquí borra sus líneas de la compra.
@@ -402,62 +483,22 @@ export default function SortPurchase() {
                 />
               </View>
             ) : null}
+            </View>
           </>
         )}
       </ScrollView>
 
       <Toast key={toast?.id} message={toast?.text ?? null} onHide={() => setToast(null)} />
 
-      <Sheet visible={ticketMenu} title={tt('ticketUpload')} onClose={() => setTicketMenu(false)}>
-        <View className="gap-4">
-          <View className="gap-2">
-            <Text className="text-sm text-neutral-600 dark:text-neutral-300">{tt('ticketPhotosIntro')}</Text>
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{tt('ticketPhotosTip')}</Text>
-          </View>
-
-          {photos.length > 0 ? (
-            <View className="gap-2">
-              {photos.map((photo, index) => (
-                <View
-                  key={photo.key}
-                  className="flex-row items-center justify-between rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
-                  <Text className="text-base text-black dark:text-white">{tt('ticketPhoto', { n: index + 1 })}</Text>
-                  <Pressable
-                    onPress={() => setPhotos((all) => all.filter((p) => p.key !== photo.key))}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={tt('ticketPhotoRemove')}>
-                    <X size={20} color={icons.muted} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
-          {photos.length < MAX_TICKET_PHOTOS ? (
-            <View className="gap-2">
-              <Pressable
-                onPress={() => addPhoto('camera')}
-                className="items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800">
-                <Text className="text-base font-medium text-black dark:text-white">{tt('ticketCamera')}</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => addPhoto('gallery')}
-                className="items-center rounded-xl bg-neutral-100 py-3 dark:bg-neutral-800">
-                <Text className="text-base font-medium text-black dark:text-white">{tt('ticketGallery')}</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-              {tt('ticketMaxPhotos', { count: MAX_TICKET_PHOTOS })}
-            </Text>
-          )}
-
-          {photos.length > 0 ? (
-            <ActionButton label={tt('ticketReadPhotos', { count: photos.length })} onPress={readPhotos} />
-          ) : null}
-        </View>
-      </Sheet>
+      <TicketPhotosSheet
+        visible={photosOpen}
+        onClose={() => setPhotosOpen(false)}
+        maxPhotos={MAX_TICKET_PHOTOS}
+        intro={t('ticketPhotosIntro')}
+        submitting={startingTicket}
+        error={startError}
+        onSubmit={readPhotos}
+      />
 
       <CreateProductSheet
         line={creating}
@@ -470,7 +511,7 @@ export default function SortPurchase() {
 
       <AssociateSheet
         line={associating}
-        storeId={storeId}
+        storeId={info?.storeId ?? ''}
         failed={sorter.associateFailed}
         onClose={() => setAssociating(null)}
         onPick={(lineId, productId) => sorter.associate(lineId, productId, () => setAssociating(null))}
@@ -489,6 +530,19 @@ export default function SortPurchase() {
       />
 
       <ConfirmDialog
+        visible={confirmClose}
+        tone="default"
+        title={t('closeWithTicketTitle')}
+        message={ticketInProgress ? t('closeWithTicketMessage') : t('closePurchaseMessage')}
+        confirmLabel={t('closePurchase')}
+        cancelLabel={t('cancel')}
+        loading={sorter.closing}
+        errorText={sorter.closeFailed ? t('closePurchaseError') : null}
+        onCancel={() => setConfirmClose(false)}
+        onConfirm={close}
+      />
+
+      <ConfirmDialog
         visible={warning}
         tone="default"
         title={ti('stock.missingDatesTitle')}
@@ -502,7 +556,6 @@ export default function SortPurchase() {
           save();
         }}
       />
-
     </Screen>
   );
 }

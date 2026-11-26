@@ -8,7 +8,6 @@ export default function AppLayout() {
     <Stack>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="voice" options={{ title: t('nav.screens.voice') }} />
-      <Stack.Screen name="ticket" options={{ title: t('nav.screens.ticket') }} />
       <Stack.Screen name="notifications" options={{ title: t('nav.screens.notifications') }} />
       <Stack.Screen
         name="create-store"
@@ -20,7 +19,8 @@ export default function AppLayout() {
       <Stack.Screen name="store/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="list/[storeId]" options={{ headerShown: false }} />
-      <Stack.Screen name="sort/[storeId]" options={{ headerShown: false }} />
+      <Stack.Screen name="sort/[purchaseId]" options={{ headerShown: false }} />
+      <Stack.Screen name="ticket/[purchaseId]" options={{ headerShown: false }} />
     </Stack>
   );
 }

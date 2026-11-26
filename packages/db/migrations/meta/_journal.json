@@ -64,6 +64,13 @@
       "when": 1795479422948,
       "tag": "0008_public_johnny_blaze",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795660603906,
+      "tag": "0009_shallow_masque",
+      "breakpoints": true
     }
   ]
 }

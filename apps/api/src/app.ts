@@ -14,6 +14,16 @@ app.use('*', cors({
   credentials: true,
 }))
 
+// Log de cada petición HTTP, como la pestaña de red del navegador. Las de tRPC pueden ir agrupadas
+// (varias en una), por eso se enseñan los procedimientos que lleva.
+app.use('*', async (c, next) => {
+  const start = performance.now()
+  await next()
+  const ms = Math.round(performance.now() - start)
+  const path = decodeURIComponent(c.req.path).replace(/^\/trpc\//, 'trpc ')
+  console.log(`[http] ${c.req.method.padEnd(6)} ${c.res.status} ${String(ms).padStart(5)}ms  ${path}`)
+})
+
 // Rutas
 app.route('/health', healthRoute)
 

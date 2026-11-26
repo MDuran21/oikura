@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,15 +17,14 @@ export default function CreateStore() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const { next } = useLocalSearchParams<{ next?: string }>();
   const [name, setName] = useState('');
 
   const create = useMutation(
     trpc.store.create.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() });
-        if (next === '/ticket') router.replace('/ticket');
-        else router.back();
+      // Se cierra en cuanto el servidor responde; la lista de debajo se refresca después.
+      onSuccess: () => {
+        void queryClient.invalidateQueries({ queryKey: trpc.store.pathKey() });
+        router.back();
       },
     }),
   );

@@ -44,6 +44,13 @@ export default function ShoppingListScreen() {
   const { storeId } = useLocalSearchParams<{ storeId: string }>();
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
   const list = useShoppingList(storeId);
+  // Con el máximo de compras abiertas en esta cesta no se empieza otra: se lleva a gestionar una.
+  const openPurchases = useQuery(trpc.purchase.list.queryOptions());
+  // La que menos tiene por ordenar (la más fácil de dejar resuelta); con empate, la más antigua.
+  const easiestOpen = (openPurchases.data ?? [])
+    .filter((p) => p.storeId === storeId)
+    .sort((a, b) => a.toSort - b.toSort || new Date(a.finishedAt).getTime() - new Date(b.finishedAt).getTime())[0];
+  const limitReached = store !== undefined && store.purchases >= store.maxPurchases;
 
   // Línea con el menú abierto y línea pendiente de confirmar que se quita.
   const [menuLine, setMenuLine] = useState<{ id: string; name: string } | null>(null);
@@ -210,9 +217,29 @@ export default function ShoppingListScreen() {
           </>
         )}
 
-        {ready && total > 0 && !shopping ? (
+        {ready && total > 0 && !shopping && limitReached ? (
+          <View collapsable={false} className="gap-3 rounded-2xl bg-amber-50 p-4 dark:bg-amber-950">
+            <Text className="text-base font-semibold text-black dark:text-white">{t('purchaseLimitTitle')}</Text>
+            <Text className="text-sm text-neutral-600 dark:text-neutral-300">
+              {t('purchaseLimitText', { count: store?.purchases ?? 0, store: store?.name ?? '' })}
+            </Text>
+            <ActionButton
+              label={t('purchaseLimitAction')}
+              loading={easiestOpen === undefined}
+              onPress={() =>
+                easiestOpen && router.push({ pathname: '/sort/[purchaseId]', params: { purchaseId: easiestOpen.id } })
+              }
+            />
+          </View>
+        ) : null}
+
+        {ready && total > 0 && !shopping && !limitReached ? (
           <View className="gap-2">
-            {list.startFailed ? <Text className="text-sm text-red-600">{t('startError')}</Text> : null}
+            {list.startFailed ? (
+              <Text className="text-sm text-red-600">
+                {list.startErrorCode === 'PURCHASE_LIMIT' ? t('purchaseLimitError') : t('startError')}
+              </Text>
+            ) : null}
             <ActionButton
               icon={ShoppingCart}
               label={t('startShopping')}
@@ -305,13 +332,15 @@ export default function ShoppingListScreen() {
         confirmLabel={t('finishConfirm')}
         cancelLabel={t('keepShopping')}
         loading={list.finishing}
-        errorText={list.finishFailed ? t('finishError') : null}
+        errorText={
+          list.finishFailed ? (list.finishErrorCode === 'PURCHASE_LIMIT' ? t('purchaseLimitError') : t('finishError')) : null
+        }
         onCancel={() => setConfirmFinish(false)}
         onConfirm={() =>
-          list.finish(() => {
+          list.finish((purchaseId) => {
             setConfirmFinish(false);
             // Al terminar toca ordenar lo comprado.
-            router.replace({ pathname: '/sort/[storeId]', params: { storeId } });
+            router.replace({ pathname: '/sort/[purchaseId]', params: { purchaseId } });
           })
         }
       />
