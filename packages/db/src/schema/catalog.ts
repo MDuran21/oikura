@@ -206,6 +206,9 @@ export const listItem = pgTable(
     purchaseId: uuid('purchase_id').references(() => purchase.id, { onDelete: 'cascade' }),
     // Cuándo se ordenó una línea ya comprada (pasó al inventario o se ignoró). Sin valor = por ordenar.
     sortedAt: timestamp('sorted_at'),
+    // Cómo salía en el ticket lo que apuntaba a esta línea cuando aún no tenía producto (producto nuevo o
+    // línea suelta). Al crearle el producto o asociarla a uno, se guardan como sus alias y se vacía.
+    ticketNames: text('ticket_names').array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (t) => [

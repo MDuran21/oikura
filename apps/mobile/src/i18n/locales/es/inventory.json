@@ -79,7 +79,13 @@
     "acceptedLabel": "Aceptado para guardar",
     "datePast": "La fecha no puede ser anterior a hoy",
     "dateFar": "La fecha no puede pasar de 10 años desde hoy",
-    "searchError": "No se ha podido buscar. Toca para reintentar."
+    "searchError": "No se ha podido buscar. Toca para reintentar.",
+    "createNamed": "Crear «{{name}}»",
+    "chooseStore": "¿En qué cesta va?",
+    "chooseStoreHint": "El producto se guarda en la cesta de ese súper.",
+    "noStoresTitle": "Primero, una cesta",
+    "noStoresText": "Cada producto va en la cesta del súper donde lo compras. Crea tu primera cesta y vuelve para crear el producto.",
+    "createStore": "Crear cesta"
   },
   "empty": "Aún no tienes nada en casa. Pulsa + para añadir productos.",
   "actions": {
@@ -111,5 +117,10 @@
     "actions": "Acciones",
     "noDate": "Sin fecha",
     "notFound": "Este producto ya no está en casa."
-  }
+  },
+  "helpTitle": "¿Qué es el inventario?",
+  "helpWhat": "Es lo que tienes ahora mismo en casa: cada cosa con su cantidad, dónde está guardada (nevera, congelador, despensa…) y cuándo caduca.",
+  "helpVsStores": "No es lo mismo que una cesta. La cesta es tu catálogo de productos de cada súper, lo que sueles comprar allí, lo tengas en casa o no. El inventario son las unidades que hay de verdad.",
+  "helpVsLists": "Tampoco es la lista de la compra: la lista es lo que te falta comprar; el inventario, lo que ya tienes.",
+  "helpHowIn": "Las cosas entran al ordenar una compra (a mano o con el ticket) o con el «+» de arriba, y salen al consumirlas o tirarlas. Cuando se acaba algo, se sugiere para la próxima compra."
 }

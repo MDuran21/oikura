@@ -71,6 +71,13 @@
       "when": 1795660603906,
       "tag": "0009_shallow_masque",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795747124777,
+      "tag": "0010_volatile_spencer_smythe",
+      "breakpoints": true
     }
   ]
 }

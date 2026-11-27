@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -7,6 +8,8 @@ import { ActionButton } from '@/components/action-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DiscardChangesDialog } from '@/components/discard-changes-dialog';
 import { Screen } from '@/components/screen';
+import { useCreateProductEntry } from '@/features/products/use-create-product-entry';
+import { takeCreated } from '@/features/stock/created-for-stock';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
 import { ProductSearch } from '@/features/stock/product-search';
 import { useSaveStock } from '@/features/stock/use-save-stock';
@@ -28,6 +31,17 @@ export default function AddStock() {
 
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
   const draft = useStockDraft();
+
+  // Lo que se acaba de crear desde aquí ("Crear producto") vuelve como card, lista para retocar.
+  useFocusEffect(
+    useCallback(() => {
+      for (const product of takeCreated()) draft.add(product);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
+  // Crear un producto que no está (desde el buscador): vuelve aquí como card.
+  const creator = useCreateProductEntry({ forStock: true });
 
   const guard = useLeaveGuard(draft.cards.length > 0, false);
   const saver = useSaveStock(() => {
@@ -71,7 +85,7 @@ export default function AddStock() {
               <Text className="text-base text-neutral-500 dark:text-neutral-400">{tc('back')}</Text>
             </Pressable>
           </View>
-          <ProductSearch excludedIds={excludedIds} onPick={draft.add} />
+          <ProductSearch excludedIds={excludedIds} onPick={draft.add} onCreate={(name) => creator.start(name)} />
         </View>
 
         <ScrollView
@@ -113,6 +127,8 @@ export default function AddStock() {
           saver.save(draft.cards);
         }}
       />
+
+      {creator.sheet}
 
       <DiscardChangesDialog visible={guard.confirming} onStay={guard.stay} onLeave={guard.leave} />
     </Screen>

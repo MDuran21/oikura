@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import { DurationFields } from '@/features/products/duration-fields';
 import { LocationPicker } from '@/features/products/location-picker';
 import { ProductNameField } from '@/features/products/product-name-field';
 import { useCreateProduct } from '@/features/products/use-create-product';
+import { handOverCreated } from '@/features/stock/created-for-stock';
 import { useProductForm } from '@/features/products/use-product-form';
 import { trpc, trpcClient } from '@/lib/trpc';
 import { useIconColors } from '@/lib/use-icon-colors';
@@ -26,12 +27,22 @@ export default function CreateProduct() {
   const { t: tc } = useTranslation('common');
   const router = useRouter();
   const icons = useIconColors();
-  const { storeId } = useLocalSearchParams<{ storeId: string }>();
+  // `name`: nombre ya escrito (viene de buscar). `forStock`: se abrió desde "Añadir al inventario", y lo
+  // creado vuelve allí como card.
+  const { storeId, name: initialName, forStock } = useLocalSearchParams<{
+    storeId: string;
+    name?: string;
+    forStock?: string;
+  }>();
 
   const { data: locations } = useQuery(trpc.location.list.queryOptions());
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id: storeId }));
 
   const form = useProductForm();
+  useEffect(() => {
+    if (initialName) form.setName(initialName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const creation = useCreateProduct();
   const [closing, setClosing] = useState(true);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
@@ -51,7 +62,19 @@ export default function CreateProduct() {
     if (!payload) return;
     Keyboard.dismiss();
     setClosing(close);
-    creation.createProduct({ ...payload, storeId }, () => {
+    creation.createProduct({ ...payload, storeId }, (created) => {
+      if (forStock) {
+        handOverCreated({
+          id: created.id,
+          name: created.name,
+          emoji: payload.emoji ?? null,
+          storeName: store?.name ?? '',
+          category: payload.category,
+          defaultLocationId: payload.defaultLocationId,
+          shelfLifeDays: payload.shelfLifeDays ?? null,
+          openedShelfLifeDays: payload.openedShelfLifeDays ?? null,
+        });
+      }
       if (close) {
         guard.allowLeaving();
         router.back();

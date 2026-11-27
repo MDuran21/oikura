@@ -20,6 +20,7 @@ import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
 import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
 import { useStockEntries, type StockEntry } from '@/features/inventory/use-stock-entries';
+import { useCreateProductEntry } from '@/features/products/use-create-product-entry';
 import { useRouter } from '@/lib/router';
 
 const CAROUSEL_STYLE = { gap: 12, paddingHorizontal: 24 } as const;
@@ -74,6 +75,9 @@ export default function Home() {
   const loadingInventory = entries === undefined || refreshingStock;
   const hasInventory = (entries?.length ?? 0) > 0;
   const noStores = stores?.length === 0;
+  // Ya hay cestas pero ningún producto: se invita a crear el primero.
+  const noProducts = hasStores && (stores ?? []).every((s) => s.products === 0);
+  const creator = useCreateProductEntry();
   const { shopping: shoppingNow } = useShoppingStatus();
   // Listas con algo apuntado por comprar. Las que ya se están comprando salen arriba, en "Comprando ahora".
   const toBuy = (stores ?? []).filter((s) => s.pending > 0 && !s.shopping);
@@ -147,6 +151,12 @@ export default function Home() {
           </GuideCard>
         ) : null}
 
+        {noProducts ? (
+          <GuideCard title={t('firstProductTitle')} text={t('firstProductText')}>
+            <ActionButton label={t('firstProductButton')} onPress={() => creator.start()} />
+          </GuideCard>
+        ) : null}
+
         {loadingInventory ? (
           <Section title={t('soon')}>
             <View className="gap-2 px-6">
@@ -217,6 +227,8 @@ export default function Home() {
           </Section>
         ) : null}
       </ScrollView>
+
+      {creator.sheet}
 
       <StockActionsSheet
         entry={selected}

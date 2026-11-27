@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
+import { HelpButton } from '@/components/help-button';
 import { PlusButton } from '@/components/plus-button';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
@@ -40,7 +41,13 @@ export default function Inventory() {
     <Screen withBottomInset={false}>
       <View className="gap-3 px-6 pb-3 pt-4">
         <View className="flex-row items-center justify-between">
-          <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
+            <HelpButton
+              label={t('helpTitle')}
+              paragraphs={[t('helpWhat'), t('helpVsStores'), t('helpVsLists'), t('helpHowIn')]}
+            />
+          </View>
           <PlusButton label={t('add.title')} onPress={() => router.push('/add-stock')} />
         </View>
 

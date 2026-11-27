@@ -1,8 +1,10 @@
+import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { useProductSearch } from '@/features/products/use-product-search';
+import { useIconColors } from '@/lib/use-icon-colors';
 
 import type { DraftProduct } from './use-stock-draft';
 
@@ -12,12 +14,15 @@ type Props = {
   // Los que ya están en la lista no se vuelven a proponer.
   excludedIds: string[];
   onPick: (product: DraftProduct) => void;
+  // No está lo que buscas: crearlo con lo escrito.
+  onCreate: (name: string) => void;
 };
 
 // Buscador entre tus productos (de todas las cestas), contra el servidor. Los resultados se despliegan
 // justo debajo, por encima del resto de la pantalla; al elegir uno, el buscador se vacía.
-export function ProductSearch({ excludedIds, onPick }: Props) {
+export function ProductSearch({ excludedIds, onPick, onCreate }: Props) {
   const { t } = useTranslation('inventory');
+  const icons = useIconColors();
   const [text, setText] = useState('');
   const search = useProductSearch(text, { excludeIds: excludedIds, pageSize: MAX_RESULTS, minLength: 1 });
   const open = text.trim().length > 0;
@@ -45,7 +50,22 @@ export function ProductSearch({ excludedIds, onPick }: Props) {
               <Text className="text-base text-red-600">{t('stock.searchError')}</Text>
             </Pressable>
           ) : search.empty ? (
-            <Text className="px-4 py-3 text-base text-neutral-500 dark:text-neutral-400">{t('stock.noMatches')}</Text>
+            <View className="gap-2 px-4 py-3">
+              <Text className="text-base text-neutral-500 dark:text-neutral-400">{t('stock.noMatches')}</Text>
+              <Pressable
+                onPress={() => {
+                  const typed = text.trim();
+                  setText('');
+                  onCreate(typed);
+                }}
+                accessibilityRole="button"
+                className="flex-row items-center gap-2 self-start rounded-lg border border-neutral-300 px-3 py-2 dark:border-neutral-600">
+                <Plus size={16} color={icons.strong} />
+                <Text numberOfLines={1} className="shrink text-sm font-semibold text-black dark:text-white">
+                  {t('stock.createNamed', { name: text.trim() })}
+                </Text>
+              </Pressable>
+            </View>
           ) : search.items.length === 0 ? (
             <View className="px-4 py-3">
               <ActivityIndicator size="small" />

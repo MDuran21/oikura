@@ -1,12 +1,13 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import { and, eq, inArray, isNull, listItem, ne, product, productAlias, ticket } from '@oikura/db'
+import { and, eq, inArray, isNull, listItem, ne, product, ticket } from '@oikura/db'
 import type { TicketItem, TicketPageLine, TicketReviewState } from '@oikura/db'
 import { extractTicket } from '../../ai/extract-ticket'
 import { pairTicketLines } from '../../ai/pair-ticket'
 import type { AppContext } from '../context'
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
+import { learnAlias } from '../alias'
 import { closeIfDone, ownPurchase, type Tx } from '../purchase-state'
 import { matchTicketLines } from '../ticket-match'
 
@@ -48,20 +49,6 @@ async function lockTicket(tx: Tx, ctx: Ctx, id: string) {
     .for('update')
   if (!row) throw fail('NOT_FOUND', 'TICKET_NOT_FOUND')
   return row
-}
-
-// Recuerda cómo sale este producto en los tickets de la cesta, para reconocerlo la próxima vez.
-// Si esa forma ya apuntaba a otro producto (se aprendió mal), se corrige con lo que has elegido ahora.
-async function learnAlias(tx: Tx, storeId: string, productId: string, productName: string, rawName: string) {
-  const normalized = normalizeName(rawName)
-  if (normalized.length === 0 || normalized === normalizeName(productName)) return
-  await tx
-    .insert(productAlias)
-    .values({ productId, storeId, name: rawName, normalizedName: normalized })
-    .onConflictDoUpdate({
-      target: [productAlias.storeId, productAlias.normalizedName],
-      set: { productId, name: rawName },
-    })
 }
 
 // Lo de la compra que todavía está por ordenar.
@@ -462,7 +449,12 @@ export const ticketRouter = router({
         const lines =
           lineIds.length > 0
             ? await tx
-                .select({ id: listItem.id, productId: listItem.productId, quantity: listItem.quantity })
+                .select({
+                  id: listItem.id,
+                  productId: listItem.productId,
+                  quantity: listItem.quantity,
+                  ticketNames: listItem.ticketNames,
+                })
                 .from(listItem)
                 .where(
                   and(inArray(listItem.id, lineIds), eq(listItem.purchaseId, own.id), isNull(listItem.sortedAt)),
@@ -492,6 +484,10 @@ export const ticketRouter = router({
           const owner = line.productId ? productById.get(line.productId) : undefined
           if (owner) {
             for (const rawName of entry.rawNames) await learnAlias(tx, own.storeId, owner.id, owner.name, rawName)
+          } else {
+            // Línea suelta: aún no hay producto al que enlazarlo. Se guarda en la línea para cuando lo tenga.
+            const names = [...new Set([...line.ticketNames, ...entry.rawNames])]
+            await tx.update(listItem).set({ ticketNames: names }).where(eq(listItem.id, line.id))
           }
         }
 
@@ -521,6 +517,8 @@ export const ticketRouter = router({
             name: line.rawName,
             normalizedName: normalizeName(line.rawName) || 'producto',
             quantity: line.quantity,
+            // Al crearle el producto al ordenar, esto pasa a ser su alias.
+            ticketNames: [line.rawName],
           })
         }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "list_item" ADD COLUMN "ticket_names" text[] DEFAULT '{}'::text[] NOT NULL;

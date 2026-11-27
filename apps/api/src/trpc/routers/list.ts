@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, listItem, location, product, 
 import { householdProcedure, router } from '../init'
 import { normalizeName } from '../normalize'
 import { isSameName } from '../search'
+import { learnLineAliases } from '../alias'
 import { MAX_OPEN_PURCHASES, closeIfDone, openPurchaseCount, ownPurchase } from '../purchase-state'
 import type { AppContext } from '../context'
 
@@ -124,10 +125,11 @@ export const listRouter = router({
       if (!found) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'PRODUCT_NOT_FOUND' })
       }
-      await ctx.db
-        .update(listItem)
-        .set({ productId: found.id, name: found.name })
-        .where(eq(listItem.id, line.id))
+      await ctx.db.transaction(async (tx) => {
+        await tx.update(listItem).set({ productId: found.id, name: found.name }).where(eq(listItem.id, line.id))
+        // Si venía del ticket, cómo salía allí pasa a ser alias de este producto.
+        await learnLineAliases(tx, line.id, found.id, found.name)
+      })
     }),
 
   // Crea el molde de una línea suelta y la asocia a él. La ubicación pasa a ser la habitual.
@@ -186,6 +188,8 @@ export const listRouter = router({
           .update(listItem)
           .set({ productId: created.id, name: created.name, normalizedName: normalizeName(created.name) })
           .where(eq(listItem.id, line.id))
+        // Si venía del ticket, cómo salía allí pasa a ser alias del producto nuevo.
+        await learnLineAliases(tx, line.id, created.id, created.name)
         return created
       })
     }),

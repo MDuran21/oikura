@@ -32,7 +32,7 @@ export function useCreateProduct() {
     }),
   );
 
-  function createProduct(input: NewProduct, onCreated: () => void) {
+  function createProduct(input: NewProduct, onCreated: (created: { id: string; name: string }) => void) {
     mutation.mutate(input, {
       onSuccess: (created) => {
         if (!input.emoji) {
@@ -41,7 +41,7 @@ export function useCreateProduct() {
             .then(() => sharedClient.invalidateQueries({ queryKey: trpc.product.pathKey() }))
             .catch(() => {});
         }
-        onCreated();
+        onCreated(created);
       },
     });
   }

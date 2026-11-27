@@ -79,7 +79,13 @@
     "acceptedLabel": "Accepted to save",
     "datePast": "The date can't be before today",
     "dateFar": "The date can't be more than 10 years from today",
-    "searchError": "Couldn't search. Tap to retry."
+    "searchError": "Couldn't search. Tap to retry.",
+    "createNamed": "Create “{{name}}”",
+    "chooseStore": "Which store does it go in?",
+    "chooseStoreHint": "The product is saved in that store's basket.",
+    "noStoresTitle": "First, a store",
+    "noStoresText": "Each product goes in the store where you buy it. Create your first store and come back to create the product.",
+    "createStore": "Create store"
   },
   "empty": "You have nothing at home yet. Tap + to add products.",
   "actions": {
@@ -111,5 +117,10 @@
     "actions": "Actions",
     "noDate": "No date",
     "notFound": "This product is no longer at home."
-  }
+  },
+  "helpTitle": "What is the inventory?",
+  "helpWhat": "It's what you have at home right now: each item with its quantity, where it's kept (fridge, freezer, pantry…) and when it expires.",
+  "helpVsStores": "It's not the same as a store. A store is your catalog of products for each supermarket, what you usually buy there, whether you have it at home or not. The inventory is the units you actually have.",
+  "helpVsLists": "It's not the shopping list either: the list is what you still need to buy; the inventory is what you already have.",
+  "helpHowIn": "Items come in when you sort a purchase (by hand or with the receipt) or with the «+» above, and go out when you use them up or throw them away. When something runs out, it's suggested for your next shop."
 }

@@ -73,5 +73,8 @@
   },
   "toBuyCount_one": "{{count}} por comprar",
   "toBuyCount_other": "{{count}} por comprar",
-  "nothingToBuy": "No tienes nada apuntado. Cuando te falte algo, apúntalo en la lista de su súper."
+  "nothingToBuy": "No tienes nada apuntado. Cuando te falte algo, apúntalo en la lista de su súper.",
+  "firstProductTitle": "Ahora, tu primer producto",
+  "firstProductText": "Crea los productos que sueles comprar en cada cesta. Así podrás apuntarlos en la lista y meterlos en tu inventario.",
+  "firstProductButton": "Crear un producto"
 }

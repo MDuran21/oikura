@@ -73,5 +73,8 @@
   },
   "toBuyCount_one": "{{count}} to buy",
   "toBuyCount_other": "{{count}} to buy",
-  "nothingToBuy": "Nothing on your lists. When you run out of something, add it to its store's list."
+  "nothingToBuy": "Nothing on your lists. When you run out of something, add it to its store's list.",
+  "firstProductTitle": "Now, your first product",
+  "firstProductText": "Create the products you usually buy in each store. Then you can add them to your list and your inventory.",
+  "firstProductButton": "Create a product"
 }
