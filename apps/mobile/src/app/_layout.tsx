@@ -11,6 +11,7 @@ import { Button } from '@/components/button';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
 import { trpc } from '@/lib/trpc';
+import { cancelDailyDigest } from '@/features/notifications/daily-digest';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -32,7 +33,11 @@ function RootNavigator() {
 
   // Sin sesión no debe quedar nada del usuario anterior en la caché.
   useEffect(() => {
-    if (sessionReady && !isSignedIn) queryClient.clear();
+    if (sessionReady && !isSignedIn) {
+      queryClient.clear();
+      // Ni avisos programados con el inventario de la cuenta anterior.
+      void cancelDailyDigest();
+    }
   }, [sessionReady, isSignedIn]);
 
   const isLoading = !sessionReady || (isSignedIn && household.isPending);

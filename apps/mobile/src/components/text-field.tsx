@@ -1,9 +1,12 @@
 import { Eye, EyeOff } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View, useColorScheme, type TextInputProps } from 'react-native';
 
-type Props = TextInputProps & { label: string };
+// Lo que da la ref del campo (p. ej. para hacer `focus()` y pasar al siguiente).
+export type TextFieldHandle = ComponentRef<typeof TextInput>;
+
+type Props = TextInputProps & { label: string; ref?: Ref<TextFieldHandle> };
 
 export function TextField({ label, secureTextEntry, ...props }: Props) {
   const { t } = useTranslation();

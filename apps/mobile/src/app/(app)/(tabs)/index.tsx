@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Bell, ChevronRight, PackageCheck, ShoppingCart } from 'lucide-react-native';
+import { ChevronRight, PackageCheck, ShoppingCart } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -16,7 +16,6 @@ import { useIconColors } from '@/lib/use-icon-colors';
 import { trpc } from '@/lib/trpc';
 import { purchaseDate, purchaseState } from '@/features/shopping/purchase-label';
 import { useShoppingStatus } from '@/features/shopping/use-shopping-status';
-import { usePendingSort } from '@/features/notifications/use-pending-sort';
 import { StoreRowsSkeleton } from '@/features/stores/store-row-skeleton';
 import { StockActionsSheet } from '@/features/stock/stock-actions-sheet';
 import { SuggestionDeck } from '@/features/suggestions/suggestion-deck';
@@ -70,13 +69,14 @@ export default function Home() {
   const { isFetching: refreshingStock } = useQuery(trpc.stock.list.queryOptions());
   const [selected, setSelected] = useState<StockEntry | null>(null);
   const { expired, upcoming } = useMemo(() => groupByExpiry(entries ?? []), [entries]);
-  const pendingSort = usePendingSort();
 
   const hasStores = (stores?.length ?? 0) > 0;
   const loadingInventory = entries === undefined || refreshingStock;
   const hasInventory = (entries?.length ?? 0) > 0;
   const noStores = stores?.length === 0;
   const { shopping: shoppingNow } = useShoppingStatus();
+  // Listas con algo apuntado por comprar. Las que ya se están comprando salen arriba, en "Comprando ahora".
+  const toBuy = (stores ?? []).filter((s) => s.pending > 0 && !s.shopping);
   // Compras terminadas que siguen abiertas, cada una con lo que le falta.
   const { data: openPurchases = [] } = useQuery(trpc.purchase.list.queryOptions());
 
@@ -91,18 +91,6 @@ export default function Home() {
               {household?.name ?? t('title')}
             </Text>
           )}
-          <Pressable
-            onPress={() => router.push('/notifications')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('notifications')}>
-            <View>
-              <Bell size={22} color={icons.muted} />
-              {pendingSort > 0 ? (
-                <View className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500 dark:border-neutral-900" />
-              ) : null}
-            </View>
-          </Pressable>
         </View>
 
         {shoppingNow.length > 0 ? (
@@ -206,21 +194,26 @@ export default function Home() {
 
         {hasStores ? (
           <Section title={t('shopping')} actionLabel={t('seeAll')} onAction={() => router.push('/shopping')}>
-            <View className="gap-2 px-6">
-              {(stores ?? []).map((store) => (
-                <Pressable
-                  key={store.id}
-                  onPress={() => router.push({ pathname: '/store/[id]', params: { id: store.id } })}
-                  className="flex-row items-center justify-between gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
-                  <Text numberOfLines={1} className="flex-1 text-base font-medium text-black dark:text-white">
-                    {store.name}
-                  </Text>
-                  <Text className="text-sm text-neutral-500 dark:text-neutral-400">
-                    {t('pending', { n: store.pending })}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+            {toBuy.length > 0 ? (
+              <View className="gap-2 px-6">
+                {toBuy.map((store) => (
+                  <Pressable
+                    key={store.id}
+                    onPress={() => router.push({ pathname: '/list/[storeId]', params: { storeId: store.id } })}
+                    className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+                    <Text numberOfLines={1} className="flex-1 text-base font-medium text-black dark:text-white">
+                      {store.name}
+                    </Text>
+                    <Text className="text-sm text-neutral-500 dark:text-neutral-400">
+                      {t('toBuyCount', { count: store.pending })}
+                    </Text>
+                    <ChevronRight size={18} color={icons.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text className="px-6 text-base text-neutral-500 dark:text-neutral-400">{t('nothingToBuy')}</Text>
+            )}
           </Section>
         ) : null}
       </ScrollView>

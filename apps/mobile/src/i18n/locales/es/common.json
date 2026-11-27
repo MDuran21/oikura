@@ -14,7 +14,6 @@
     "screens": {
       "voice": "Voz",
       "ticket": "Ticket",
-      "notifications": "Avisos",
       "createStore": "Nueva cesta",
       "store": "Cesta"
     }

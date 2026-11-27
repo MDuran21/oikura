@@ -1,5 +1,5 @@
-import { CircleHelp, Languages } from 'lucide-react-native';
-import { Switch, Text, View, useColorScheme } from 'react-native';
+import { Bell, CircleHelp, Languages } from 'lucide-react-native';
+import { Linking, Pressable, Switch, Text, View, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
 import { authClient } from '@/lib/auth-client';
 import { LANGUAGE_KEY } from '@/i18n';
+import { askNotificationPermission, refreshDailyDigest } from '@/features/notifications/daily-digest';
+import { setDailyDigest, useDailyDigest } from '@/lib/digest-preference';
 import { setShowHelp, useShowHelp } from '@/lib/help-preference';
 import { useIconColors } from '@/lib/use-icon-colors';
 
@@ -21,6 +23,24 @@ export default function Settings() {
   const { t, i18n } = useTranslation('settings');
   const { data: session } = authClient.useSession();
   const showHelp = useShowHelp();
+  const dailyDigest = useDailyDigest();
+  // Sin permiso para avisar: 'denied' se puede volver a pedir; 'blocked' solo desde los ajustes del móvil.
+  const [digestProblem, setDigestProblem] = useState<'denied' | 'blocked' | null>(null);
+  const toggleDigest = async (value: boolean) => {
+    setDigestProblem(null);
+    if (!value) {
+      setDailyDigest(false);
+      void refreshDailyDigest();
+      return;
+    }
+    const permission = await askNotificationPermission();
+    if (permission !== 'granted') {
+      setDigestProblem(permission);
+      return;
+    }
+    setDailyDigest(true);
+    void refreshDailyDigest();
+  };
   const icons = useIconColors();
   const dark = useColorScheme() === 'dark';
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
@@ -94,6 +114,37 @@ export default function Settings() {
                 ios_backgroundColor={dark ? '#525252' : '#d4d4d4'}
               />
             </View>
+
+            <View className="h-px bg-neutral-200 dark:bg-neutral-700" />
+
+            <View className="flex-row items-center gap-3">
+              <Bell size={20} color={icons.strong} />
+              <View className="flex-1 gap-0.5">
+                <Text className="text-base font-medium text-black dark:text-white">{t('dailyDigest')}</Text>
+                <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('dailyDigestHint')}</Text>
+              </View>
+              <Switch
+                value={dailyDigest}
+                onValueChange={(value) => void toggleDigest(value)}
+                trackColor={{ false: dark ? '#525252' : '#d4d4d4', true: '#16a34a' }}
+                thumbColor="#ffffff"
+                ios_backgroundColor={dark ? '#525252' : '#d4d4d4'}
+              />
+            </View>
+            {digestProblem ? (
+              <View className="gap-1">
+                <Text className="text-sm text-red-600">
+                  {digestProblem === 'blocked' ? t('dailyDigestBlocked') : t('dailyDigestDenied')}
+                </Text>
+                {digestProblem === 'blocked' ? (
+                  <Pressable onPress={() => void Linking.openSettings()} hitSlop={8} accessibilityRole="button">
+                    <Text className="text-sm font-semibold text-black underline dark:text-white">
+                      {t('dailyDigestOpenSettings')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         </View>
 

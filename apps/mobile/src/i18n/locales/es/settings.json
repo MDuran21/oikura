@@ -10,5 +10,10 @@
   "showHelpHint": "Los \"?\" que explican cómo funciona cada parte.",
   "signOutTitle": "¿Cerrar sesión?",
   "signOutMessage": "Tendrás que volver a iniciar sesión para entrar de nuevo.",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "dailyDigest": "Aviso diario",
+  "dailyDigestHint": "Cada día a las 9:00, lo que te caduca pronto.",
+  "dailyDigestDenied": "Sin permiso no podemos avisarte. Vuelve a activarlo y acepta el permiso.",
+  "dailyDigestBlocked": "Las notificaciones están desactivadas para Oikura en tu móvil. Actívalas desde sus ajustes y vuelve aquí.",
+  "dailyDigestOpenSettings": "Abrir ajustes del móvil"
 }

@@ -10,5 +10,10 @@
   "showHelpHint": "The \"?\" icons that explain how each part works.",
   "signOutTitle": "Sign out?",
   "signOutMessage": "You will need to sign in again to get back in.",
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "dailyDigest": "Daily reminder",
+  "dailyDigestHint": "Every day at 9:00, what expires soon.",
+  "dailyDigestDenied": "We can't notify you without permission. Turn it on again and accept the permission.",
+  "dailyDigestBlocked": "Notifications are turned off for Oikura on your phone. Turn them on in its settings and come back.",
+  "dailyDigestOpenSettings": "Open phone settings"
 }
