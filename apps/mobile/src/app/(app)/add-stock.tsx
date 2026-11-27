@@ -11,16 +11,13 @@ import { Screen } from '@/components/screen';
 import { useCreateProductEntry } from '@/features/products/use-create-product-entry';
 import { takeCreated } from '@/features/stock/created-for-stock';
 import { PendingStockCard } from '@/features/stock/pending-stock-card';
+import { foodWithoutDate, shortNames, stockProblem } from '@/features/stock/stock-checks';
 import { ProductSearch } from '@/features/stock/product-search';
 import { useSaveStock } from '@/features/stock/use-save-stock';
 import { useStockDraft } from '@/features/stock/use-stock-draft';
-import { isDateInputInvalid } from '@/lib/date-input';
 import { trpc } from '@/lib/trpc';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { useRouter } from '@/lib/router';
-
-const MAX_NAMES_IN_TOAST = 3;
-const MAX_NAMES_IN_DIALOG = 3;
 
 // Añadir al inventario productos que ya existen: se buscan, cada uno aparece como una card
 // que se retoca (cantidad, ubicación, caducidad) y se guardan todas de golpe.
@@ -46,33 +43,25 @@ export default function AddStock() {
   const guard = useLeaveGuard(draft.cards.length > 0, false);
   const saver = useSaveStock(() => {
     // Al volver al inventario se enseña un aviso con un par de nombres de lo que se ha añadido.
-    const names = draft.cards.map((c) => c.product.name);
-    const shown = names.slice(0, MAX_NAMES_IN_TOAST).join(', ') + (names.length > MAX_NAMES_IN_TOAST ? '…' : '');
-    const saved = names.length === 1 ? t('stock.savedOne', { name: shown }) : t('stock.savedMany', { names: shown });
+    const names = shortNames(draft.cards.map((c) => c.product.name));
+    const shown = names.shown + (names.more > 0 ? '…' : '');
+    const saved =
+      draft.cards.length === 1 ? t('stock.savedOne', { name: shown }) : t('stock.savedMany', { names: shown });
     guard.allowLeaving();
     router.navigate({ pathname: '/inventory', params: { saved, savedAt: String(Date.now()) } });
   });
 
   const excludedIds = useMemo(() => draft.cards.map((c) => c.product.id), [draft.cards]);
   // Lo primero que impide guardar, para decirlo con el nombre del producto en vez de dejar el botón apagado sin más.
-  const problem = (() => {
-    for (const card of draft.cards) {
-      if (card.locationId === null) return t('stock.missingLocation', { name: card.product.name });
-      if (card.lots.some((l) => isDateInputInvalid(l.date))) return t('stock.fixDate', { name: card.product.name });
-    }
-    return null;
-  })();
+  const blocking = stockProblem(draft.cards);
+  const problem = blocking ? t(`stock.${blocking.key}`, { name: blocking.name }) : null;
   const canSave = draft.cards.length > 0 && problem === null;
 
   // Comestibles a los que les falta alguna fecha de caducidad: se avisa antes de guardar.
   const [warning, setWarning] = useState(false);
-  const withoutDate = draft.cards
-    .filter((c) => c.product.category === 'food' && c.lots.some((l) => l.date.trim() === ''))
-    .map((c) => c.product.name);
-  const extraWithoutDate = withoutDate.length - MAX_NAMES_IN_DIALOG;
-  const namesWithoutDate =
-    withoutDate.slice(0, MAX_NAMES_IN_DIALOG).join(', ') +
-    (extraWithoutDate > 0 ? ` ${t('stock.andMore', { n: extraWithoutDate })}` : '');
+  const withoutDate = foodWithoutDate(draft.cards);
+  const missing = shortNames(withoutDate);
+  const namesWithoutDate = missing.shown + (missing.more > 0 ? ` ${t('stock.andMore', { n: missing.more })}` : '');
   const onSave = () => (withoutDate.length > 0 ? setWarning(true) : saver.save(draft.cards));
 
   return (

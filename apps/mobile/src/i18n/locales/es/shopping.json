@@ -287,5 +287,19 @@
   "ticketListQty_other": "En tu lista: {{count}}",
   "ticketQuantity": "Cantidad",
   "ticketChanged": "El ticket ha cambiado (quizá desde otro móvil). Vuelve a intentarlo.",
-  "ticketAlreadyApplied": "Esta compra ya tiene un ticket aplicado."
+  "ticketAlreadyApplied": "Esta compra ya tiene un ticket aplicado.",
+  "emojiGroup": {
+    "fruit": "Frutas",
+    "veg": "Verduras",
+    "meat": "Carne y pescado",
+    "dairy": "Lácteos y huevos",
+    "bakery": "Pan y desayuno",
+    "pantry": "Despensa",
+    "frozen": "Congelados y preparados",
+    "sweets": "Dulces y snacks",
+    "drinks": "Bebidas",
+    "cleaning": "Limpieza y hogar",
+    "hygiene": "Higiene y salud",
+    "babyPets": "Bebé y mascotas"
+  }
 }

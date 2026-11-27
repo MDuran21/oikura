@@ -27,6 +27,3 @@ export const EMPTY_FILTERS: Filters = { locations: [], stores: [], states: [], e
 export const countActiveFilters = (f: Filters) =>
   f.locations.length + f.stores.length + f.states.length + f.expiry.length;
 
-export function toggle<T>(list: T[], value: T): T[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}

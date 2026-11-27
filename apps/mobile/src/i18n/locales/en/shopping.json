@@ -287,5 +287,19 @@
   "ticketListQty_other": "On your list: {{count}}",
   "ticketQuantity": "Quantity",
   "ticketChanged": "The receipt changed (maybe from another phone). Try again.",
-  "ticketAlreadyApplied": "This purchase already has a receipt applied."
+  "ticketAlreadyApplied": "This purchase already has a receipt applied.",
+  "emojiGroup": {
+    "fruit": "Fruit",
+    "veg": "Vegetables",
+    "meat": "Meat and fish",
+    "dairy": "Dairy and eggs",
+    "bakery": "Bread and breakfast",
+    "pantry": "Pantry",
+    "frozen": "Frozen and ready meals",
+    "sweets": "Sweets and snacks",
+    "drinks": "Drinks",
+    "cleaning": "Cleaning and home",
+    "hygiene": "Hygiene and health",
+    "babyPets": "Baby and pets"
+  }
 }

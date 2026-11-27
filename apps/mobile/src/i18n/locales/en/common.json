@@ -12,7 +12,6 @@
       "stores": "Baskets"
     },
     "screens": {
-      "voice": "Voice",
       "ticket": "Receipt",
       "createStore": "New basket",
       "store": "Basket"

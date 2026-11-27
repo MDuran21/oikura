@@ -12,7 +12,6 @@
       "stores": "Cestas"
     },
     "screens": {
-      "voice": "Voz",
       "ticket": "Ticket",
       "createStore": "Nueva cesta",
       "store": "Cesta"

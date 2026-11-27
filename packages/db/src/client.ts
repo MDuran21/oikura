@@ -6,9 +6,4 @@ const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
 })
 
-// Log temporal: cada vez que se abre una conexión nueva con la base de datos.
-pool.on('connect', () => {
-  console.log(`[db] conexión nueva (abiertas: ${pool.totalCount})`)
-})
-
 export const db = drizzle(pool, {schema: authSchema})
