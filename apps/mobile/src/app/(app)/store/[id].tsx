@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { Search, SlidersHorizontal } from 'lucide-react-native';
+import { Link, Search, SlidersHorizontal } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
+import { InfoDialog } from '@/components/info-dialog';
 import { Screen } from '@/components/screen';
 import { Skeleton } from '@/components/skeleton';
 import {
@@ -28,6 +29,8 @@ export default function StoreDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const { data: store } = useQuery(trpc.store.get.queryOptions({ id }));
+  // Aviso de qué significa el icono de enlazado.
+  const [linkInfo, setLinkInfo] = useState(false);
   const icons = useIconColors();
   const [text, setText] = useState('');
   const [filters, setFilters] = useState<ProductFilters>({});
@@ -112,11 +115,20 @@ export default function StoreDetail() {
         renderItem={({ item: p }) => (
           <Pressable
             onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}
-            className="rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
-            <Text numberOfLines={2} className="text-base text-black dark:text-white">
+            className="flex-row items-center gap-3 rounded-xl bg-neutral-100 px-4 py-3 dark:bg-neutral-800">
+            <Text numberOfLines={2} className="flex-1 text-base text-black dark:text-white">
               {p.emoji ? `${p.emoji}  ` : ''}
               {p.name}
             </Text>
+            {p.linked ? (
+              <Pressable
+                onPress={() => setLinkInfo(true)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel={t('linkedTitle')}>
+                <Link size={18} color="#16a34a" />
+              </Pressable>
+            ) : null}
           </Pressable>
         )}
         ListEmptyComponent={
@@ -148,6 +160,13 @@ export default function StoreDetail() {
           setFiltersOpen(false);
         }}
         onClose={() => setFiltersOpen(false)}
+      />
+      <InfoDialog
+        visible={linkInfo}
+        title={t('linkedTitle')}
+        paragraphs={[t('linkedText')]}
+        closeLabel={tc('close')}
+        onClose={() => setLinkInfo(false)}
       />
     </Screen>
   );

@@ -1,5 +1,7 @@
 {
   "title": "Settings",
+  "sectionAccount": "Account",
+  "sectionPreferences": "Preferences",
   "name": "Name",
   "email": "Email",
   "language": "Language",

@@ -241,6 +241,8 @@
   "sortDoneTitle": "All saved",
   "sortDoneText": "Nothing left to sort in this purchase. If you have the receipt you can check it; otherwise, close it.",
   "sortDoneTicketText": "Nothing left to sort. You have a receipt in progress: review it or close the purchase without it.",
+  "linkedTitle": "Linked to the receipt",
+  "linkedText": "This product is already linked to how it appears on this store's receipts. In your next purchases it will be recognized automatically when reading the receipt, so you'll barely need to review it.",
   "closePurchase": "Close purchase",
   "sortLockedByTicket": "You have a receipt in progress: finish or discard it to keep adjusting by hand. Anything you've already changed is kept.",
   "purchaseLimitTitle": "Purchase limit reached",

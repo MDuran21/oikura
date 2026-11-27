@@ -1,13 +1,16 @@
-import { Pressable, Switch, Text, View } from 'react-native';
+import { CircleHelp, Languages } from 'lucide-react-native';
+import { Switch, Text, View, useColorScheme } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Screen } from '@/components/screen';
 import { authClient } from '@/lib/auth-client';
 import { LANGUAGE_KEY } from '@/i18n';
 import { setShowHelp, useShowHelp } from '@/lib/help-preference';
+import { useIconColors } from '@/lib/use-icon-colors';
 
 const LANGUAGES = [
   { code: 'es', label: 'Español' },
@@ -18,6 +21,8 @@ export default function Settings() {
   const { t, i18n } = useTranslation('settings');
   const { data: session } = authClient.useSession();
   const showHelp = useShowHelp();
+  const icons = useIconColors();
+  const dark = useColorScheme() === 'dark';
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
   const changeLanguage = (code: string) => {
@@ -30,42 +35,66 @@ export default function Settings() {
       <View className="flex-1 gap-6 p-6">
         <Text className="text-2xl font-bold text-black dark:text-white">{t('title')}</Text>
 
-        <View className="gap-4 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
-          <View className="gap-1">
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('name')}</Text>
-            <Text numberOfLines={1} className="text-base text-black dark:text-white">
-              {session?.user.name}
-            </Text>
-          </View>
-          <View className="gap-1">
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('email')}</Text>
-            <Text className="text-base text-black dark:text-white">{session?.user.email}</Text>
+        <View className="gap-2">
+          <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">
+            {t('sectionAccount')}
+          </Text>
+          <View className="gap-4 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-800">
+            <View className="gap-0.5">
+              <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('name')}</Text>
+              <Text numberOfLines={1} className="text-base font-medium text-black dark:text-white">
+                {session?.user.name}
+              </Text>
+            </View>
+            <View className="gap-0.5">
+              <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('email')}</Text>
+              <Text numberOfLines={1} className="text-base font-medium text-black dark:text-white">
+                {session?.user.email}
+              </Text>
+            </View>
           </View>
         </View>
 
         <View className="gap-2">
-          <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('language')}</Text>
-          <View className="flex-row rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
-            {LANGUAGES.map(({ code, label }) => {
-              const selected = i18n.language === code;
-              return (
-                <Pressable
-                  key={code}
-                  onPress={() => changeLanguage(code)}
-                  className={`flex-1 items-center rounded-lg py-2 ${selected ? 'bg-white dark:bg-neutral-600' : ''}`}>
-                  <Text className="text-base text-black dark:text-white">{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+          <Text className="text-sm font-semibold uppercase text-neutral-500 dark:text-neutral-400">
+            {t('sectionPreferences')}
+          </Text>
+          <View className="gap-5 rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-800">
+            <View className="gap-3">
+              <View className="flex-row items-center gap-3">
+                <Languages size={20} color={icons.strong} />
+                <Text className="text-base font-medium text-black dark:text-white">{t('language')}</Text>
+              </View>
+              <View className="flex-row gap-2">
+                {LANGUAGES.map(({ code, label }) => (
+                  <Chip
+                    key={code}
+                    size="md"
+                    label={label}
+                    selected={i18n.language === code}
+                    onPress={() => changeLanguage(code)}
+                  />
+                ))}
+              </View>
+            </View>
 
-        <View className="flex-row items-center justify-between gap-4 rounded-xl bg-neutral-100 p-4 dark:bg-neutral-800">
-          <View className="flex-1 gap-1">
-            <Text className="text-base text-black dark:text-white">{t('showHelp')}</Text>
-            <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('showHelpHint')}</Text>
+            <View className="h-px bg-neutral-200 dark:bg-neutral-700" />
+
+            <View className="flex-row items-center gap-3">
+              <CircleHelp size={20} color={icons.strong} />
+              <View className="flex-1 gap-0.5">
+                <Text className="text-base font-medium text-black dark:text-white">{t('showHelp')}</Text>
+                <Text className="text-sm text-neutral-500 dark:text-neutral-400">{t('showHelpHint')}</Text>
+              </View>
+              <Switch
+                value={showHelp}
+                onValueChange={setShowHelp}
+                trackColor={{ false: dark ? '#525252' : '#d4d4d4', true: '#16a34a' }}
+                thumbColor="#ffffff"
+                ios_backgroundColor={dark ? '#525252' : '#d4d4d4'}
+              />
+            </View>
           </View>
-          <Switch value={showHelp} onValueChange={setShowHelp} />
         </View>
 
         <Button label={t('signOut')} onPress={() => setConfirmingSignOut(true)} />

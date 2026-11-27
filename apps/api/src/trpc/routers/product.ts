@@ -96,6 +96,8 @@ export const productRouter = router({
           onList: onListSql,
           // Unidades que hay ahora en el inventario (sin contar lo ya consumido).
           stockQuantity: sql<number>`coalesce((select sum(${stockItem.quantity}) from ${stockItem} where ${stockItem.productId} = ${product.id} and ${stockItem.state} <> 'consumed'), 0)::int`,
+          // Ya se sabe cómo sale en el ticket de su súper (tiene algún alias guardado).
+          linked: sql<boolean>`exists (select 1 from product_alias pa where pa.product_id = ${product.id})`,
         })
         .from(product)
         .innerJoin(store, eq(store.id, product.storeId))

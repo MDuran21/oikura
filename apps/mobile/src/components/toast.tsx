@@ -13,16 +13,23 @@ export function Toast({ message, onHide, duration = 2400 }: Props) {
   const insets = useSafeAreaInsets();
   const colors = useIconColors();
   const opacity = useRef(new Animated.Value(0)).current;
+  // onHide suele llegar como función nueva en cada render de la pantalla. Si fuera dependencia del
+  // efecto, cada repintado (p. ej. al refrescarse los datos tras guardar) reiniciaría la animación y el
+  // aviso se vería dos veces. Se guarda aparte y el efecto solo depende del mensaje.
+  const onHideRef = useRef(onHide);
+  useEffect(() => {
+    onHideRef.current = onHide;
+  }, [onHide]);
 
   useEffect(() => {
     if (!message) return;
     opacity.setValue(0);
     Animated.timing(opacity, { toValue: 1, duration: 180, useNativeDriver: true }).start();
     const timer = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => onHide());
+      Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => onHideRef.current());
     }, duration);
     return () => clearTimeout(timer);
-  }, [message, duration, onHide, opacity]);
+  }, [message, duration, opacity]);
 
   if (!message) return null;
 

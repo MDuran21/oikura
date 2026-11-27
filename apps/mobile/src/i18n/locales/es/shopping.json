@@ -241,6 +241,8 @@
   "sortDoneTitle": "Todo guardado",
   "sortDoneText": "Ya no queda nada por ordenar de esta compra. Si tienes el ticket puedes comprobarla; si no, ciérrala.",
   "sortDoneTicketText": "Ya no queda nada por ordenar. Tienes un ticket a medias: revísalo o cierra la compra sin él.",
+  "linkedTitle": "Enlazado con el ticket",
+  "linkedText": "Este producto ya está enlazado con su alias del ticket de este supermercado. Así, en las próximas compras se reconoce solo al leer el ticket y apenas tendrás que revisarlo.",
   "closePurchase": "Cerrar compra",
   "sortLockedByTicket": "Tienes un ticket en marcha: termínalo o descártalo para seguir ajustando a mano. Lo que ya hayas tocado se conserva.",
   "purchaseLimitTitle": "Máximo de compras por ordenar",
