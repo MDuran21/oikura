@@ -5,8 +5,8 @@ import { authClient } from './auth-client';
 import { queryClient } from './query-client';
 
 // Log en la terminal de Metro de cada petición a la API: cuándo sale y cuánto tarda en volver.
-// Ponlo a false antes de generar el APK.
-const LOG_REQUESTS = true;
+// Solo en desarrollo: en el APK no se escribe nada.
+const LOG_REQUESTS = __DEV__;
 
 export const trpcClient = createTRPCClient<AppRouter>({
   links: [
