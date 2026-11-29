@@ -76,14 +76,6 @@ pnpm --filter @oikura/db db:generate     # genera una migración nueva tras camb
 pnpm --filter @oikura/db db:studio       # explorar la base de datos en el navegador
 ```
 
-### Datos de prueba
-
-Tras crear un usuario y un hogar desde la app, este script crea una cesta «Mercadona» con algunos productos y alias de ticket de ejemplo. Se puede repetir sin duplicar nada.
-
-```sh
-pnpm --filter @oikura/api-server seed
-```
-
 ## Desplegar la API en AWS
 
 1. Generar el paquete: `pnpm --filter @oikura/api-server build` crea `apps/api/dist/lambda.zip`.
