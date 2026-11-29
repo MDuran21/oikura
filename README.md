@@ -1,159 +1,115 @@
-# Turborepo starter
+# Oikura
 
-This Turborepo starter is maintained by the Turborepo core team.
+Aplicación Android para gestionar el inventario de comida y productos de un hogar y sus listas de la compra por supermercado. Lo que se compra pasa al inventario con su ubicación y su fecha de caducidad; la app avisa de lo que caduca pronto y sugiere volver a comprar lo que se acaba. Opcionalmente, una foto del ticket se lee con IA para comprobar la compra y aprender cómo nombra cada supermercado a cada producto.
 
-## Using this example
+Trabajo Fin de Grado del CFGS de Desarrollo de Aplicaciones Multiplataforma (DAM) · Miquel Duran Dawson · Curso 2025-2026.
 
-Run the following command:
+## Estructura del monorepo
 
-```sh
-npx create-turbo@latest
-```
+Monorepo con [Turborepo](https://turborepo.dev) y [pnpm](https://pnpm.io), todo en TypeScript.
 
-## What's inside?
+| Carpeta | Paquete | Qué contiene |
+| --- | --- | --- |
+| `apps/mobile` | `@oikura/mobile` | App Android con Expo SDK 58, React Native 0.88, expo-router, Uniwind e i18next (español e inglés). |
+| `apps/api` | `@oikura/api-server` | API con Hono, tRPC y Better Auth. Corre en local con Node y en producción en AWS Lambda. La IA (OpenAI) vive en `src/ai`. |
+| `packages/db` | `@oikura/db` | Esquema de PostgreSQL con Drizzle ORM y sus migraciones (`migrations/`). |
 
-This Turborepo includes the following packages/apps:
+## Requisitos
 
-### Apps and Packages
+- Node.js 24 y pnpm 10 (`corepack enable` activa la versión del proyecto).
+- Un proyecto de [Supabase](https://supabase.com) (PostgreSQL). Recomendado en la región `eu-west-1`, la misma que la API.
+- Una clave de la API de [OpenAI](https://platform.openai.com) con saldo.
+- Una cuenta de [Expo](https://expo.dev) y `eas-cli` 27.7.2 o superior (`npm i -g eas-cli`).
+- Para desplegar: una cuenta de AWS.
+- Para el zip de la Lambda: Windows, porque `apps/api/build.mjs` comprime con PowerShell.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## Variables de entorno
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+Los valores reales nunca se suben al repositorio.
 
-### Utilities
+**API** — archivo `apps/api/.env` (las migraciones de `packages/db` leen este mismo archivo):
 
-This Turborepo has some additional tools already setup for you:
+| Variable | Para qué sirve |
+| --- | --- |
+| `DATABASE_URL` | Cadena de conexión de Supabase. Usar el *Transaction pooler* (puerto 6543). |
+| `BETTER_AUTH_SECRET` | Secreto con el que Better Auth firma las sesiones. Una cadena aleatoria larga. |
+| `BETTER_AUTH_URL` | URL pública de la API (en local, `http://<IP-del-PC>:<puerto>`; en producción, la de API Gateway). |
+| `OPENAI_API_KEY` | Clave de la API de OpenAI. |
+| `OPENAI_MODEL` | Modelo de OpenAI que se usa para el ticket, la voz y los emojis. |
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+**App** — archivo `apps/mobile/.env` para desarrollo:
 
-### Build
+| Variable | Para qué sirve |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | URL de la API a la que llama la app. En el APK se fija en el perfil `preview` de `apps/mobile/eas.json`. |
 
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
-```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+## Arrancar en local
 
 ```sh
-turbo build --filter=docs
+pnpm install
+
+# 1. Crear las tablas en la base de datos (aplica todas las migraciones)
+pnpm --filter @oikura/db db:migrate
+
+# 2. Levantar la API
+pnpm --filter @oikura/api-server dev
+
+# 3. Levantar la app (en otra terminal)
+cd apps/mobile
+npx expo start --dev-client
 ```
 
-Without global `turbo`:
+La app usa librerías nativas (reconocimiento de voz, cámara, notificaciones y almacenamiento seguro), así que **no funciona con Expo Go**: hace falta una *development build* instalada en el móvil.
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+cd apps/mobile
+eas build -p android --profile development
 ```
 
-### Develop
+El móvil y el PC tienen que estar en la misma red, y `EXPO_PUBLIC_API_URL` debe apuntar a la IP del PC, no a `localhost`.
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Otros comandos útiles:
 
 ```sh
-cd my-turborepo
-turbo dev
+pnpm check-types                         # comprueba los tipos de todo el monorepo
+pnpm --filter @oikura/db db:generate     # genera una migración nueva tras cambiar el esquema
+pnpm --filter @oikura/db db:studio       # explorar la base de datos en el navegador
 ```
 
-Without global `turbo`, use your package manager:
+### Datos de prueba
+
+Tras crear un usuario y un hogar desde la app, este script crea una cesta «Mercadona» con algunos productos y alias de ticket de ejemplo. Se puede repetir sin duplicar nada.
 
 ```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
+pnpm --filter @oikura/api-server seed
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Desplegar la API en AWS
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+1. Generar el paquete: `pnpm --filter @oikura/api-server build` crea `apps/api/dist/lambda.zip`.
+2. Función Lambda: runtime Node.js 24.x, manejador `lambda.handler`, 512 MB de memoria y 30 s de tiempo máximo. Subir el zip y configurar las cinco variables de la API.
+3. API Gateway de tipo **HTTP API** con la ruta `ANY /{proxy+}` integrada con la Lambda (formato de payload 2.0).
+4. Comprobar: `GET <url-api>/health` debe responder, y `GET <url-api>/auth/get-session` debe devolver `null` sin sesión.
+
+La base de datos debe estar en la misma región que la Lambda; si no, cada consulta añade mucha latencia.
+
+## Generar e instalar el APK
 
 ```sh
-turbo dev --filter=web
+cd apps/mobile
+eas build -p android --profile preview
 ```
 
-Without global `turbo`:
+EAS compila en la nube y devuelve un enlace para descargar el APK. Para instalarlo, abrir el enlace en el móvil Android (7.0 o superior) y permitir la instalación de apps de origen desconocido. El APK usa la URL de la API del perfil `preview` de `eas.json`.
 
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+> El APK y la development build comparten el identificador `com.oikura.app`, así que instalar uno sustituye al otro.
 
-### Remote Caching
+## Probar la app
 
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
+Para la evaluación se entrega el APK y una cuenta de prueba con datos de ejemplo; las credenciales se facilitan junto a la entrega, no en este repositorio. También se puede crear una cuenta nueva desde la propia app.
 
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
+## Notas
 
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+- Los proyectos gratuitos de Supabase se pausan tras unos 7 días sin actividad; si la app no carga, hay que reactivarlo desde el panel de Supabase.
+- Las fotos de los tickets no se guardan: se envían a la API, se leen con IA y se descartan.
+- Las notificaciones son locales: el aviso diario de caducidades se activa desde Ajustes de la app.
